@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#000000">
+    <title>ReLoop | Circular Plastic Platform</title>
+    <!-- High legibility modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Manrope:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+
+<body>
+    <div class="app-layout" id="appLayout">
+        <!-- COLLAPSIBLE SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a class="brand" href="#" onclick="goHome(); return false;">
+                    <span class="brand-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.2" />
+                            <path d="M12 6v6l4 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                            <path d="M17 12a5 5 0 1 1-5-5" stroke="var(--accent)" stroke-width="2.5"
+                                stroke-linecap="round" />
+                        </svg>
+                    </span>
+                    <span class="brand-text">re<span>loop</span></span>
+                </a>
+                <div class="sidebar-header-actions">
+                    <button class="sidebar-collapse-toggle" onclick="toggleSidebarCollapse()"
+                        title="Collapse / Expand Sidebar" id="collapseBtn">
+                        <svg viewBox="0 0 24 24" class="collapse-icon">
+                            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+                    <button class="sidebar-close-btn" onclick="toggleSidebar()" aria-label="Close navigation">✕</button>
+                </div>
+            </div>
+
+            <div class="sidebar-scroll">
+                <div class="nav-section">
+                    <p class="section-title">NAVIGATION</p>
+                    <div class="nav-group" id="navGroup">
+                        <button class="nav-item nav active" id="navHome" onclick="goHome()" data-tooltip="Home">
+                            <svg viewBox="0 0 24 24">
+                                <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" />
+                            </svg>
+                            <span class="nav-label">Home</span>
+                        </button>
+                        <button class="nav-item nav" id="navCustomer" onclick="openWorkspace('customer')"
+                            data-tooltip="Customer Workspace">
+                            <svg viewBox="0 0 24 24">
+                                <circle cx="12" cy="8" r="4" />
+                                <path d="M4 21a8 8 0 0 1 16 0" />
+                            </svg>
+                            <span class="nav-label">Customer Workspace</span>
+                            <span class="nav-arrow">›</span>
+                        </button>
+                        <button class="nav-item nav" id="navCentre" onclick="openWorkspace('collection_center')"
+                            data-tooltip="Collection Centre">
+                            <svg viewBox="0 0 24 24">
+                                <path d="m7 7 3-4h4l3 4M5 10l-2 4 2 4h5M19 10l2 4-2 4h-5M8 7h8l4 13H4L8 7Z" />
+                            </svg>
+                            <span class="nav-label">Collection Centre</span>
+                            <span class="nav-arrow">›</span>
+                        </button>
+                        <button class="nav-item nav" id="navDriver" onclick="openWorkspace('driver')" data-tooltip="Driver Workspace"><span class="nav-label">Driver Workspace</span></button>
+                        <button class="nav-item nav" id="navCompany" onclick="openWorkspace('company')"
+                            data-tooltip="Company Portal">
+                            <svg viewBox="0 0 24 24">
+                                <rect x="3" y="7" width="18" height="14" rx="2" />
+                                <path d="M8 7V4h8v3M8 12h8M8 16h5" />
+                            </svg>
+                            <span class="nav-label">Company Portal</span>
+                            <span class="nav-arrow">›</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="nav-section"><div class="library-header"><p class="section-title">PUNE DEMO CENTRES</p><span class="library-badge">8 MAP POINTS</span></div><p class="muted-text">Demo map points are near public Pune civic-service addresses. They are not confirmed plastic drop-off or pickup facilities.</p></div>
+
+                <div class="nav-section">
+                    <p class="section-title">INSIGHTS & INFO</p>
+                    <button class="nav-item nav" id="navAnalytics" onclick="showAnalytics()"
+                        data-tooltip="Platform Analytics">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M4 19V5M4 19h17M8 15l4-5 3 2 5-7" />
+                        </svg>
+                        <span class="nav-label">Platform Analytics</span>
+                    </button>
+                    <button class="nav-item nav" id="navAbout" onclick="showAbout()" data-tooltip="About ReLoop">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 11v5M12 8h.01" />
+                        </svg>
+                        <span class="nav-label">About ReLoop</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SIDEBAR FOOTER / PROFILE MINI -->
+            <div class="sidebar-footer">
+                <div class="profile-card" onclick="handleProfileClick()">
+                    <div class="avatar" id="profileAvatar">R</div>
+                    <div class="profile-details">
+                        <strong id="sidebarUser">Guest User</strong>
+                        <span id="signedInAs">Sign in / Register</span>
+                    </div>
+                </div>
+                <button class="logout-btn" id="logoutBtn" onclick="logout()" hidden title="Sign Out">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M10 17l5-5-5-5M15 12H3M21 4v16" />
+                    </svg>
+                    <span class="logout-label">Sign out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN SCROLLABLE CONTENT AREA -->
+        <main class="main-content">
+            <!-- WORKSPACE TOPBAR -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Open sidebar">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <div class="history-controls">
+                        <button class="history-btn" onclick="historyBack()" aria-label="Previous view">‹</button>
+                        <button class="history-btn" onclick="historyForward()" aria-label="Next view">›</button>
+                    </div>
+                    <div class="breadcrumb">
+                        <span class="breadcrumb-app">RELOOP</span>
+                        <span class="breadcrumb-slash">/</span>
+                        <strong class="breadcrumb-page" id="topbarPage">Home</strong>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    <!-- CUSTOM COLOR THEME PICKER -->
+                    <div class="theme-dropdown-container">
+                        <button class="theme-toggle-btn" onclick="toggleThemeMenu()" title="Customize Color Theme">
+                            <span class="theme-dot" id="themeDotIndicator"></span>
+                            <span>Theme</span>
+                            <span class="theme-arrow">▾</span>
+                        </button>
+                        <div class="theme-menu hidden" id="themeMenu">
+                            <div class="theme-menu-header">
+                                <strong>COLOR THEME</strong>
+                                <button class="theme-reset-link" onclick="resetDefaultTheme()">Reset to default</button>
+                            </div>
+                            <div class="theme-presets-grid">
+                                <button class="theme-preset-btn active" data-color="#1ed760"
+                                    onclick="applyTheme('#1ed760')" title="Default accent">
+                                    <span class="preset-color" style="background:#1ed760;"></span>
+                                    <span>Default</span>
+                                </button>
+                                <button class="theme-preset-btn" data-color="#38bdf8" onclick="applyTheme('#38bdf8')"
+                                    title="Electric Ocean">
+                                    <span class="preset-color" style="background:#38bdf8;"></span>
+                                    <span>Ocean</span>
+                                </button>
+                                <button class="theme-preset-btn" data-color="#a855f7" onclick="applyTheme('#a855f7')"
+                                    title="Cyber Neon">
+                                    <span class="preset-color" style="background:#a855f7;"></span>
+                                    <span>Purple</span>
+                                </button>
+                                <button class="theme-preset-btn" data-color="#f59e0b" onclick="applyTheme('#f59e0b')"
+                                    title="Amber Sunset">
+                                    <span class="preset-color" style="background:#f59e0b;"></span>
+                                    <span>Amber</span>
+                                </button>
+                                <button class="theme-preset-btn" data-color="#f43f5e" onclick="applyTheme('#f43f5e')"
+                                    title="Crimson Ruby">
+                                    <span class="preset-color" style="background:#f43f5e;"></span>
+                                    <span>Coral</span>
+                                </button>
+                                <button class="theme-preset-btn" data-color="#14b8a6" onclick="applyTheme('#14b8a6')"
+                                    title="Teal Pure">
+                                    <span class="preset-color" style="background:#14b8a6;"></span>
+                                    <span>Teal</span>
+                                </button>
+                            </div>
+                            <div class="custom-color-row">
+                                <label for="customColorPicker">Custom Hex Accent</label>
+                                <div class="custom-picker-wrapper">
+                                    <input type="color" id="customColorPicker" value="#1ed760"
+                                        oninput="applyTheme(this.value)">
+                                    <input type="text" id="customColorHex" value="#1ed760" placeholder="#1ed760"
+                                        onchange="applyTheme(this.value)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="quick-track-btn" onclick="showTracking()">
+                        <svg viewBox="0 0 24 24" width="16" height="16">
+                            <circle cx="11" cy="11" r="8" />
+                            <path d="m21 21-4.35-4.35" />
+                        </svg>
+                        <span>Track Return</span>
+                    </button>
+                    <div class="live-status-pill">
+                        <span class="live-dot"></span>
+                        <span>DEMO PLATFORM</span>
+                    </div>
+                    <div class="topbar-profile" id="topbarProfileChip" onclick="handleProfileClick()">
+                        <div class="topbar-avatar" id="topbarAvatar">R</div>
+                        <span class="topbar-user" id="topbarUser">Sign In / Register</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- ================= HOME SCREEN ================= -->
+                <section id="homeScreen" class="screen">
+  <div class="home-hero">
+    <div class="home-hero-copy">
+      <span class="home-eyebrow"><i></i> LOCAL RECOVERY, CONNECTED</span>
+      <h1>Give plastic<br><em>a better next life.</em></h1>
+      <p>ReLoop brings households, collection teams, drivers and recyclers together in one clear pickup journey.</p>
+      <div class="home-hero-actions"><button class="btn btn-primary" onclick="openPortal('customer')">Start a return <span>→</span></button><button class="btn btn-secondary" onclick="showTracking()">Track a return</button></div>
+      <div class="home-trust-line"><span class="home-live-dot"></span> Request · pickup · recovery, all in one place</div>
+    </div>
+    <div class="home-hero-art" aria-label="Earth viewed from space">
+      <div class="home-earth-glow"></div><div class="home-earth-frame"><img src="https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&amp;fit=crop&amp;w=1200&amp;q=85" alt="Earth and its blue atmosphere from space" loading="eager"></div>
+      <div class="home-earth-card"><span class="home-card-mark">↻</span><div><small>THE RELOOP ROUTE</small><strong>Waste back into use</strong><span>Homes&nbsp; → &nbsp;Local teams&nbsp; → &nbsp;Recyclers</span></div></div>
+    </div>
+  </div>
+  <section class="home-section home-portals">
+    <div class="home-section-heading"><div><span class="section-kicker">YOUR WORKSPACE</span><h2>Choose where you work</h2><p>Each role has its own sign-in page and tools for its part of the pickup.</p></div></div>
+    <div class="portal-grid">
+      <article class="portal-card portal-customer"><span class="portal-index">01</span><span class="portal-icon">⌂</span><h3>Customer</h3><p>Submit a plastic return, set the doorstep pin and follow its progress.</p><div class="portal-account-note">Create an account or sign in</div><button onclick="openPortal('customer')">Open customer portal <span>↗</span></button></article>
+      <article class="portal-card portal-centre"><span class="portal-index">02</span><span class="portal-icon">▦</span><h3>Collection Centre</h3><p>Review requests, assign your local driver and monitor pickup routes.</p><div class="portal-account-note">Centre team account</div><button onclick="openPortal('collection_center')">Open centre portal <span>↗</span></button></article>
+      <article class="portal-card portal-driver"><span class="portal-index">03</span><span class="portal-icon">➤</span><h3>Driver</h3><p>Receive assigned stops, share live location and confirm each pickup.</p><div class="portal-account-note">Use the email assigned by your centre</div><button onclick="openPortal('driver')">Open driver portal <span>↗</span></button></article>
+      <article class="portal-card portal-company"><span class="portal-index">04</span><span class="portal-icon">▤</span><h3>Company</h3><p>Set the receiving point, follow inbound material and confirm weight.</p><div class="portal-account-note">Create an account or sign in</div><button onclick="openPortal('company')">Open company portal <span>↗</span></button></article>
+    </div>
+  </section>
+  <section class="home-section home-flow">
+    <div class="home-section-heading"><div><span class="section-kicker">A CLEAR HANDOFF</span><h2>From doorstep to next use</h2></div><button class="text-back-btn" onclick="showAbout()">How ReLoop works <span>→</span></button></div>
+    <div class="home-flow-grid"><article><span>01</span><div><h3>Request a pickup</h3><p>Customer shares material details, address and map location.</p></div></article><article><span>02</span><div><h3>Local team collects</h3><p>Centre assigns its driver and follows the route live.</p></div></article><article><span>03</span><div><h3>Recycler confirms</h3><p>Material is received and the recovery record is updated.</p></div></article></div>
+  </section>
+</section>
+<!-- ================= AUTH SCREEN (ALL 3 ROLES + REGISTER OPTION) ================= -->
+                <section id="authScreen" class="screen hidden">
+                    <div class="auth-container">
+                        <div class="auth-sidebar-art">
+                            <div class="auth-brand-pill">RELOOP VERIFIED ACCESS</div>
+                            <div class="auth-symbol">↻</div>
+                            <h2 id="authArtHeading">Welcome to the circular loop.</h2>
+                            <p id="authArtDescription">Sign in or create your verified account to start managing
+                                sustainable plastic recovery.</p>
+                            <div class="auth-feature-list" id="authFeatureList">
+                                <div class="auth-feature">✓ Real-time status sync across all 3 roles</div>
+                                <div class="auth-feature">✓ Complete traceability from drop to recycler</div>
+                                <div class="auth-feature">✓ Automated ESG & milestone rewards</div>
+                            </div>
+                        </div>
+
+                        <div class="auth-card">
+                            <div class="portal-login-topline"><button type="button" onclick="goHome()">← All workspaces</button><span id="authRoleBadge" class="portal-role-badge">Customer portal</span></div>
+
+                            <!-- SIGN IN / REGISTER MODE TOGGLE -->
+                            <div class="auth-mode-toggle">
+                                <button type="button" class="mode-btn active" id="modeBtnLogin"
+                                    onclick="setAuthMode('login')">
+                                    Sign In
+                                </button>
+                                <button type="button" class="mode-btn" id="modeBtnRegister"
+                                    onclick="setAuthMode('register')">
+                                    Create Account
+                                </button>
+                            </div>
+
+                            <div class="auth-header-text">
+                                <h2 class="auth-title" id="authHeading">Customer Sign In</h2>
+                                <p class="auth-subtitle" id="authDescription">Enter your credentials to enter your
+                                    dedicated workspace.</p>
+                            </div>
+
+                            <!-- FULL NAME / ORG NAME (Shown in Register Mode) -->
+                            <div class="form-group hidden" id="nameField">
+                                <label for="authName" id="nameFieldLabel">Full Name</label>
+                                <input id="authName" type="text" placeholder="e.g. Parth Sharma" autocomplete="name">
+                            </div>
+
+                            <!-- EXTRA FACILITY / BRAND DETAILS (Shown for Centre / Company in Register Mode) -->
+                            <div class="form-group hidden" id="extraField">
+                                <label for="authExtra" id="extraFieldLabel">Facility / Hub Location</label>
+                                <input id="authExtra" type="text" placeholder="Administrator-provisioned facility details">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="authEmail">Email Address</label>
+                                <input id="authEmail" type="email" placeholder="name@example.com"
+                                    autocomplete="username">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="authPassword">Password</label>
+                                <input id="authPassword" type="password" placeholder="At least 6 characters"
+                                    autocomplete="current-password">
+                            </div>
+
+                            <div id="otpSection" class="form-group hidden">
+                                <label for="authOtp">Email verification code</label>
+                                <input id="authOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
+                                <p class="muted-text">Enter the code we emailed to you. It expires in 10 minutes.</p>
+                                <button type="button" class="auth-switch-link" onclick="resendVerification()">Resend code</button>
+                            </div>                            <button id="authSubmitBtn" class="btn btn-primary btn-block" onclick="handleAuthSubmit()">
+                                <span id="authSubmitText">Sign In</span>
+                                <span class="btn-arrow">→</span>
+                            </button>
+
+                            <div class="auth-switch-prompt" id="authSwitchPrompt">
+                                <span id="authSwitchText">Don't have an account yet?</span>
+                                <button type="button" class="auth-switch-link" id="authSwitchLink"
+                                    onclick="toggleAuthMode()">Create one here</button>
+                            </div>
+
+                            <p id="authMessage" class="status-message"></p>
+
+                            <button class="text-back-btn" onclick="goHome()">← Return to Home Screen</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= CUSTOMER WORKSPACE ================= -->
+                <section id="customerScreen" class="screen hidden">
+                    <div class="screen-header">
+                        <div>
+                            <span class="screen-kicker">CUSTOMER WORKSPACE</span>
+                            <h1 class="screen-title">Plastic Return Portal</h1>
+                            <p class="screen-subtitle">Submit your clean recyclables, follow their journey and earn demo
+                                points.</p>
+                        </div>
+                        <div class="header-actions">
+                            <button class="btn btn-secondary" onclick="showTracking()">
+                                <svg viewBox="0 0 24 24" width="16" height="16">
+                                    <circle cx="11" cy="11" r="8" />
+                                    <path d="m21 21-4.35-4.35" />
+                                </svg>
+                                <span>Track by ID</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <!-- RETURN FORM -->
+                        <div class="panel form-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <span class="panel-kicker">NEW BATCH SUBMISSION</span>
+                                    <h2>Record a Plastic Return</h2>
+                                </div>
+                                <span class="panel-icon-circle">＋</span>
+                            </div>
+
+                            <div class="form-group"><label for="plasticType">Plastic type</label><select id="plasticType" required><option>PET</option><option>HDPE</option><option>LDPE</option><option>PP</option><option>PVC</option><option>Other</option></select></div>
+<div class="form-group"><label for="weight">Plastic weight (grams)</label><input id="weight" type="number" min="0.001" step="any" placeholder="500" required></div>
+<div class="weight-summary-box"><span class="summary-label">Estimated weight</span><strong class="summary-value" id="calcWeight">0 g · 0.000 kg</strong></div>
+<div class="form-group"><label for="area">Pune pickup area</label><select id="area" required></select><p class="muted-text" id="centreAvailability">Choose your locality to see centre availability.</p></div>
+<div class="form-group"><label for="pickupAddress">Complete pickup address</label><textarea id="pickupAddress" rows="3" required></textarea></div>
+<div class="form-group"><label for="contactMobile">Contact mobile number</label><input id="contactMobile" type="tel" autocomplete="tel" required></div>
+<div class="form-group pickup-location-group"><label>Exact pickup location</label><p class="muted-text">Use your device location, then check the pin. If GPS is blocked or not precise enough, click the map or drag the pin to your doorstep. Keep the full address above.</p><button class="btn btn-secondary" type="button" onclick="captureLocation()">◎ Use my current location</button><p id="locationMessage" class="status-message" aria-live="polite"></p><div id="pickupMap" class="live-map pickup-map" aria-label="Choose your pickup location on the map"></div><input id="pickupLatitude" type="hidden"><input id="pickupLongitude" type="hidden"></div><button class="btn btn-primary btn-block" onclick="submitReturn()">
+                                <span>Submit Return</span>
+                                <span class="btn-arrow">→</span>
+                            </button>
+                            <p id="returnMessage" class="status-message"></p>
+                        </div>
+
+                        <!-- RETURN HISTORY -->
+                        <div class="panel history-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <span class="panel-kicker">RECORDED ACTIVITY</span>
+                                    <h2>Your Return History</h2>
+                                </div>
+                                <button class="btn-icon" onclick="loadCustomerReturns()" title="Refresh List">
+                                    <svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div id="returnHistory" class="history-container">
+                                <div id="historyList" class="history-list"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- REWARDS DASHBOARD -->
+                    <div class="panel rewards-panel" id="rewardDashboard">
+                        <div class="rewards-info">
+                            <span class="panel-kicker">CIRCULAR INCENTIVE PROGRAM</span>
+                            <h2>Your Verified Impact Rewards</h2>
+                            <p>For every 30 KG of returned plastic confirmed received by recycling companies, you earn
+                                100 demonstration points.</p>
+                            <div class="points-display">
+                                <strong id="rewardPoints">0</strong>
+                                <span>DEMO ECO-POINTS</span>
+                            </div>
+                        </div>
+
+                        <div class="rewards-tracker-box">
+                            <div class="tracker-header">
+                                <div class="tracker-icon">🎁</div>
+                                <div>
+                                    <strong>Next Milestone Target</strong>
+                                    <span>30 KG Received Volume</span>
+                                </div>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div id="rewardProgress" class="progress-bar-fill"></div>
+                            </div>
+                            <p id="rewardText" class="tracker-text">Start returning plastic to build up your milestone
+                                progress.</p>
+                            <div id="rewardHistory" class="milestone-history"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= TRACKING SCREEN ================= -->
+                <section id="trackingScreen" class="screen hidden">
+                    <div class="screen-header">
+                        <div>
+                            <span class="screen-kicker">CHAIN OF CUSTODY</span>
+                            <h1 class="screen-title">Track Material Journey</h1>
+                            <p class="screen-subtitle">Verify your return's movement from local collection center to
+                                recycling facility.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel tracking-card">
+                        <label for="trackingId">Enter your friendly tracking code</label>
+                        <div class="tracking-search-bar">
+                            <input id="trackingId" type="text" placeholder="e.g. parth-4821">
+                            <button class="btn btn-primary" onclick="trackReturn()">
+                                <span>Track Journey</span>
+                                <span class="btn-arrow">→</span>
+                            </button>
+                        </div>
+
+                        <div id="trackingResult" class="tracking-output"></div>
+                        <div id="trackingMap" class="live-map hidden" aria-label="Live return tracking map"></div>
+
+                        <button class="text-back-btn" onclick="showCustomer()">← Back to Customer Workspace</button>
+                    </div>
+                </section>
+
+                <!-- ================= COLLECTION CENTRE WORKSPACE ================= -->
+                <section id="collectionScreen" class="screen hidden">
+                    <div class="screen-header">
+                        <div><span class="screen-kicker">COLLECTION CENTRE · OPERATIONS</span><h1 class="screen-title">Pickup operations</h1><p class="screen-subtitle">Work through the queue in order. Each customer pickup is assigned to your centre’s driver and tracked on the map.</p></div>
+                        <button class="btn btn-secondary" onclick="loadCentreReturns()">↻ Refresh</button>
+                    </div>
+                    <div class="workflow-steps" aria-label="Pickup workflow">
+                        <div class="workflow-step"><span>01</span><div><strong>Review requests</strong><small>Verify returns by locality</small></div></div>
+                        <div class="workflow-step"><span>02</span><div><strong>Assign your driver</strong><small>Choose an available centre driver</small></div></div>
+                        <div class="workflow-step"><span>03</span><div><strong>Follow the route</strong><small>Track stops and centre arrival</small></div></div>
+                    </div>
+                    <div class="stats-row">
+                        <div class="metric-card"><span class="metric-label">Ready for pickup</span><strong class="metric-value"><b id="centreWeight">0.000</b> <small>KG</small></strong><span class="metric-sub">Verified, unassigned returns</span></div>
+                        <div class="metric-card"><span class="metric-label">Requests to review</span><strong class="metric-value" id="centreCount">0</strong><span class="metric-sub">New or verified, not yet batched</span></div>
+                        <div class="metric-card metric-accent"><span class="metric-label">Localities with requests</span><strong class="metric-value" id="activeAreas">0</strong><span class="metric-sub">Choose one to build a route</span></div>
+                    </div>
+                    <div class="panel centre-work-panel">
+                        <div class="panel-header"><div><span class="panel-kicker">STEP 1 · CUSTOMER QUEUE</span><h2>Requests by locality</h2><p class="panel-description">A request appears here after the customer submits it. Verify new requests, then select verified returns that are not already on a route.</p></div></div>
+                        <div id="centreRecords" class="area-queue-grid"></div>
+                    </div>
+                    <div class="centre-two-column">
+                        <div class="panel centre-work-panel" id="centreBuilderPanel">
+                            <div class="panel-header"><div><span class="panel-kicker">STEP 2 · ROUTE BUILDER</span><h2>Choose returns and assign a driver</h2></div></div>
+                            <p class="workflow-hint">First choose a locality above. Select verified returns, choose this centre’s available driver, then assign the route.</p>
+                            <p id="centreMessage" class="status-message" aria-live="polite"></p>
+                            <div id="centreSelection" class="records-grid"><div class="empty-state"><strong>No locality selected</strong><p>Choose “Review requests” in a locality card to begin.</p></div></div>
+                            <label class="driver-select-field" for="driverSelect"><span>Assign this route to</span><select id="driverSelect" aria-label="Assign this route to a centre driver"><option value="">Choose a locality first</option></select></label>
+                            <p id="driverAvailability" class="muted-text" aria-live="polite">The driver assigned to your centre is shown after you choose a locality.</p>
+                            <button id="pickupBtn" class="btn btn-primary" onclick="requestPickup()" disabled>Assign selected returns <span>→</span></button>
+                        </div>
+                        <div class="panel centre-work-panel">
+                            <div class="panel-header"><div><span class="panel-kicker">YOUR CENTRE TEAM</span><h2>Driver and vehicle status</h2><p class="panel-description">Each service locality shows the driver account assigned to that team. Sign in to the matching driver email to see its route.</p></div></div>
+                            <div id="centreTeam" class="centre-team-list"><div class="empty-state">Loading your centre’s driver list…</div></div>
+                        </div>
+                    </div>
+                    <div class="centre-two-column">
+                        <div class="panel centre-work-panel"><div class="panel-header"><div><span class="panel-kicker">STEP 3 · ROUTE STATUS</span><h2>Assigned and completed routes</h2></div></div><div id="centrePickups" class="records-grid"></div></div>
+                        <div class="panel centre-work-panel"><div class="panel-header"><div><span class="panel-kicker">LIVE OPERATIONS</span><h2>Driver locations and routes</h2></div></div><div id="centreMap" class="live-map"></div><p class="muted-text">The driver pin updates during an active customer pickup or centre-to-company journey.</p></div>
+                    </div>
+                </section>
+
+                <!-- ================= COMPANY WORKSPACE ================= -->
+                <section id="companyScreen" class="screen hidden">
+                    <div class="screen-header">
+                        <div>
+                            <span class="screen-kicker">INDUSTRIAL RECYCLER</span>
+                            <h1 class="screen-title">Material Inbound Portal</h1>
+                            <p class="screen-subtitle">Review incoming batch consignments, dispatch logistics transport,
+                                and confirm received material.</p>
+                        </div>
+                        <button class="btn btn-secondary" onclick="loadCompany()">
+                            <span>↻ Refresh Shipments</span>
+                        </button>
+                    </div>
+
+                    <div class="stats-row">
+                        <div class="metric-card">
+                            <span class="metric-label">Total Shipments Logged</span>
+                            <strong class="metric-value" id="companyCount">0</strong>
+                            <span class="metric-sub">Batches from collection hubs</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Active Dispatches</span>
+                            <strong class="metric-value" id="companyPending">0</strong>
+                            <span class="metric-sub">Requested & In-Transit</span>
+                        </div>
+                        <div class="metric-card metric-accent">
+                            <span class="metric-label">Confirmed Recovered Plastic</span>
+                            <strong class="metric-value"><b id="companyReceived">0.00</b> <small>KG</small></strong>
+                            <span class="metric-sub">Processed into circular feedstock</span>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header"><div><span class="panel-kicker">COMPANY DESTINATION</span><h2>Set your receiving location</h2></div></div>
+                        <p class="muted-text">Save the company’s receiving address and map point. A collection centre assigns the company only after it confirms receipt of a customer pickup batch.</p>
+                        <div class="form-group"><label for="companyAddress">Receiving address</label><input id="companyAddress" type="text" autocomplete="street-address" placeholder="Enter your company’s receiving address"></div>
+                        <div class="form-row-two"><button class="btn btn-secondary" type="button" onclick="captureCompanyLocation()">◎ Use this device’s current location</button><button class="btn btn-primary" type="button" onclick="saveCompanyLocation()">Save company location</button></div>
+                        <p id="companyLocationMessage" class="status-message" aria-live="polite"></p>
+                        <div id="companyLocationMap" class="live-map pickup-map" aria-label="Set the company receiving point by clicking the map"></div>
+                        <input id="companyLatitude" type="hidden"><input id="companyLongitude" type="hidden">
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <span class="panel-kicker">CONSIGNMENT PIPELINE</span>
+                                <h2>Pickup Requests & Inbound Batches</h2>
+                            </div>
+                            <span class="status-pill status-live">LOGISTICS LIVE</span>
+                        </div>
+                        <p id="companyMessage" class="status-message"></p>
+                        <div id="companyPickups" class="records-grid"></div>
+                    </div>
+                    <div class="panel"><div class="panel-header"><div><span class="panel-kicker">LIVE COLLECTION TRACKING</span><h2>Centre to company delivery</h2></div></div><div id="companyMap" class="live-map"></div><p class="muted-text">After a collection centre receives a batch and assigns it to your saved destination, this map shows the centre, company destination, and driver’s live position during the second journey.</p></div>
+                </section>
+
+                <section id="driverScreen" class="screen hidden">
+                    <div class="screen-header"><div><span class="screen-kicker">DRIVER · MY ROUTES</span><h1 class="screen-title">Your assignments</h1><p class="screen-subtitle">Your collection centre assigns the stops. Start a route to share your position, then record each pickup.</p></div><button class="btn btn-secondary" onclick="loadDriverAssignments()">↻ Refresh</button></div>
+                    <div class="workflow-steps driver-workflow-steps" aria-label="Driver route workflow"><div class="workflow-step"><span>01</span><div><strong>Accept</strong><small>Acknowledge centre route</small></div></div><div class="workflow-step"><span>02</span><div><strong>Start</strong><small>Allow phone GPS</small></div></div><div class="workflow-step"><span>03</span><div><strong>Collect</strong><small>Confirm each doorstep stop</small></div></div></div>
+                    <div id="driverAssignmentNotice" class="driver-assignment-notice hidden" role="status" aria-live="polite"></div><p id="driverMessage" class="status-message" aria-live="polite"></p>
+                    <div class="panel"><div class="panel-header"><div><span class="panel-kicker">LIVE ROUTE</span><h2>Your position and pickup path</h2></div><span class="live-status-pill"><span class="live-dot"></span>LOCATION UPDATES WHILE ON ROUTE</span></div><div id="driverMap" class="live-map"></div></div>
+                    <div id="driverNearbyPanel" class="panel nearby-pickup-panel hidden"><div class="panel-header"><div><span class="panel-kicker">NEARBY · SAME COLLECTION CENTRE</span><h2>Pickup nearby</h2><p class="panel-description">Verified requests within 1.5 km can be added to your active route if there is room in the vehicle.</p></div><span id="driverNearbyCount" class="status-pill status-warn">0 NEW</span></div><div id="driverNearbyList" class="records-grid"></div></div>
+                    <div class="panel"><div class="panel-header"><div><span class="panel-kicker">ROUTE WORKLIST</span><h2>Assigned stops</h2></div></div><div id="driverAssignments" class="records-grid"></div></div>
+                </section>
+                <!-- ================= ANALYTICS SCREEN ================= -->
+                <section id="analyticsScreen" class="screen hidden">
+                    <div class="screen-header">
+                        <div>
+                            <span class="screen-kicker">DATA & ESG METRICS</span>
+                            <h1 class="screen-title">Platform Impact Analytics</h1>
+                            <p class="screen-subtitle">Consolidated operational metrics and circular recovery
+                                transparency.</p>
+                        </div>
+                        <div class="header-actions">
+                            <button class="btn btn-secondary" onclick="loadAnalytics()">
+                                <span>↻ Refresh Data</span>
+                            </button>
+                            <button class="btn btn-primary" onclick="downloadReport()">
+                                <span>Export Audit CSV ↓</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="stats-row four-col">
+                        <div class="metric-card">
+                            <span class="metric-label">Total Plastic Submitted</span>
+                            <strong class="metric-value"><b id="aTotal">0.00</b> <small>KG</small></strong>
+                            <span class="metric-sub">Citizen returns entered</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Total Return Records</span>
+                            <strong class="metric-value" id="aCount">0</strong>
+                            <span class="metric-sub">Logged submissions</span>
+                        </div>
+                        <div class="metric-card metric-accent">
+                            <span class="metric-label">Received by Recycler</span>
+                            <strong class="metric-value"><b id="aReceived">0.00</b> <small>KG</small></strong>
+                            <span class="metric-sub">Confirmed received</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">In Pipeline</span>
+                            <strong class="metric-value"><b id="aPending">0.00</b> <small>KG</small></strong>
+                            <span class="metric-sub">Awaiting batch or transit</span>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <span class="panel-kicker">CONVERSION EFFICIENCY</span>
+                                <h2>Circular Material Recovery Progress</h2>
+                            </div>
+                            <div class="efficiency-badge" id="aProgressText">0% received</div>
+                        </div>
+                        <div class="progress-bar-container large">
+                            <div id="aProgress" class="progress-bar-fill"></div>
+                        </div>
+                        <p class="muted-text">Proportion of citizen-returned plastic successfully processed into company
+                            facilities.</p>
+                    </div>
+                </section>
+
+                <!-- ================= ABOUT SCREEN ================= -->
+                <section id="aboutScreen" class="screen hidden">
+                    <div class="screen-header">
+                        <div>
+                            <span class="screen-kicker">ABOUT THE PLATFORM</span>
+                            <h1 class="screen-title">Close the Plastic Loop</h1>
+                            <p class="screen-subtitle">A collegiate circular economy prototype designed for verifiable
+                                material recovery.</p>
+                        </div>
+                    </div>
+
+                    <div class="about-hero-box">
+                        <div class="about-icon-large">♻️</div>
+                        <div class="about-hero-text">
+                            <span class="panel-kicker">MISSION STATEMENT</span>
+                            <h2>From single-use waste to secondary resource.</h2>
+                            <p>
+                                ReLoop connects consumers, collection centres, and manufacturing companies in a unified
+                                digital ledger.
+                                By providing tangible rewards and full traceability, ReLoop incentivizes segregation at
+                                source and ensures
+                                high-volume clean plastics reach registered circular recyclers.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="about-steps-grid">
+                        <div class="about-step-card">
+                            <span class="step-badge">STEP 01</span>
+                            <h3>Return & Segregate</h3>
+                            <p>Citizens drop clean post-consumer packaging at registered campus and neighborhood
+                                collection hubs.</p>
+                        </div>
+                        <div class="about-step-card">
+                            <span class="step-badge">STEP 02</span>
+                            <h3>Batch & Consolidate</h3>
+                            <p>Collection centres verify material purity and pool homogeneous plastic into flexible pickup
+                                batches.</p>
+                        </div>
+                        <div class="about-step-card">
+                            <span class="step-badge">STEP 03</span>
+                            <h3>Recover & Reward</h3>
+                            <p>Industrial recyclers receive the shipments and trigger automated demonstration milestone
+                                reward points.</p>
+                        </div>
+                    </div>
+
+                    <div class="about-steps-grid prep-guide-grid">
+                        <div class="about-step-card">
+                            <span class="step-badge">PREPARATION GUIDE</span>
+                            <h3>Before you return plastic</h3>
+                            <p>Empty containers, rinse away food residue, let items dry completely and keep different
+                                Choose from PET, HDPE, LDPE, PP, PVC or Other. Centre availability depends on administrator configuration.</p>
+                        </div>
+                        <div class="about-step-card">
+                            <span class="step-badge">PET · TYPE 1</span>
+                            <h3>Bottles & clear containers</h3>
+                            <p>Commonly used for water and soft-drink bottles. Empty, rinse, dry and keep caps separate
+                                if your collection centre requests it.</p>
+                        </div>
+                        <div class="about-step-card">
+                            <span class="step-badge">HDPE · TYPE 2</span>
+                            <h3>Rigid household containers</h3>
+                            <p>Used in detergent, shampoo and milk containers. Empty and rinse thoroughly. Keep separate
+                                from PET.</p>
+                        </div>
+                        <div class="about-step-card">
+                            <span class="step-badge">LDPE · TYPE 4</span>
+                            <h3>Films & flexible packaging</h3>
+                            <p>Includes many carry bags and flexible films. Keep clean and dry; exclude multilayer or
+                                heavily soiled packaging unless accepted by the centre.</p>
+                        </div>
+                        <div class="about-step-card">
+                            <span class="step-badge">PP · TYPE 5</span>
+                            <h3>Caps & food containers</h3>
+                            <p>Common in caps, tubs and some food containers. Remove food residue, dry fully and
+                                segregate from other categories.</p>
+                        </div>
+                        <div class="about-step-card">
+                            <span class="step-badge">HELP & SUPPORT</span>
+                            <h3>Need assistance?</h3>
+                            <p>For this academic prototype, contact your project team or collection-centre coordinator
+                                for accepted material types, operating hours and return-status queries.</p>
+                        </div>
+                    </div>
+
+                    <div class="disclaimer-callout">
+                        <strong>Academic Prototype Notice</strong>
+                        <p>
+                            ReLoop is a conceptual academic demonstration system. Actual transport logistics, recycling
+                            facilities, and legal
+                            extended producer responsibility (EPR) compliance would require official operational
+                            agreements with registered
+                            waste management authorities.
+                        </p>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
