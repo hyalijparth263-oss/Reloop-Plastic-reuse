@@ -38,33 +38,40 @@ Promise.resolve(fn(req, res, next)).catch(next);
 app.get('/api/health', (q, s) => s.json({ ok: true }));
 
 // ==========================================
-// RESEND EMAIL SERVICE - RELOOP OTP
+// BREVO TRANSACTIONAL EMAIL SERVICE - RELOOP OTP
 // ==========================================
 
 function makeOtp() {
 return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
 }
 
-async function emailOtp(email, code) {
-const apiKey = process.env.RESEND_API_KEY;
-const from = process.env.RESEND_FROM || 'ReLoop <onboarding@resend.dev>';
-
-if (!apiKey) {
-throw new Error('Email service is not configured. Add RESEND_API_KEY in Render environment variables.');
+function emailServiceConfigured() {
+return Boolean(
+process.env.BREVO_API_KEY &&
+process.env.BREVO_SENDER_EMAIL &&
+/^\S+@\S+\.\S+$/.test(process.env.BREVO_SENDER_EMAIL.trim())
+);
 }
 
-const response = await fetch('https://api.resend.com/emails', {
-method: 'POST',
-headers: {
-Authorization: `Bearer ${apiKey}`,
-'Content-Type': 'application/json'
-},
-body: JSON.stringify({
-from,
-to: [email],
+async function emailOtp(email, code) {
+const apiKey = process.env.BREVO_API_KEY;
+const senderEmail = String(process.env.BREVO_SENDER_EMAIL || '').trim();
+const senderName = String(process.env.BREVO_SENDER_NAME || 'ReLoop').trim() || 'ReLoop';
+
+if (!apiKey) {
+throw new Error('Email service is not configured. Add BREVO_API_KEY in Render environment variables.');
+}
+
+if (!senderEmail || !/^\S+@\S+\.\S+$/.test(senderEmail)) {
+throw new Error('Email sender is not configured correctly. Add a valid, verified BREVO_SENDER_EMAIL in Render environment variables.');
+}
+
+const payload = {
+sender: { name: senderName, email: senderEmail },
+to: [{ email }],
 subject: 'Your ReLoop verification code',
-text: `Your ReLoop verification code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
-html: `
+textContent: `Your ReLoop verification code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
+htmlContent: `
 <div style="font-family:Arial,sans-serif;padding:20px;max-width:500px;margin:auto">
 <h2 style="color:#1685e8">Welcome to ReLoop!</h2>
 <p>Your email verification code is:</p>
@@ -74,18 +81,35 @@ html: `
 <br>
 <p>ReLoop Team</p>
 </div>
-`
-})
+`,
+tags: ['reloop-otp']
+};
+
+let response;
+try {
+response = await fetch('https://api.brevo.com/v3/smtp/email', {
+method: 'POST',
+headers: {
+'api-key': apiKey,
+'accept': 'application/json',
+'content-type': 'application/json'
+},
+body: JSON.stringify(payload)
 });
+} catch (error) {
+console.error('Brevo network error:', error.message);
+throw new Error('Could not connect to the email service. Please try again shortly.');
+}
 
 const result = await response.json().catch(() => ({}));
 
 if (!response.ok) {
-console.error('Resend email error:', response.status, result);
-throw new Error(result.message || `Email sending failed with status ${response.status}.`);
+const providerMessage = result.message || result.code || `HTTP ${response.status}`;
+console.error('Brevo email error:', response.status, providerMessage);
+throw new Error(`Brevo could not send the verification email: ${providerMessage}`);
 }
 
-console.log('ReLoop verification email sent. ID:', result.id);
+console.log('ReLoop verification email accepted by Brevo. Message ID:', result.messageId || 'not provided');
 return result;
 }
 
@@ -108,8 +132,8 @@ throw Error('Enter your name, a valid email and a password of at least 8 charact
 if (!['customer', 'company'].includes(role))
 return fail(res, new Error('Collection-centre and driver accounts must be created by an administrator. Choose Customer or Company to create an account.'), 403);
 
-if (!process.env.RESEND_API_KEY) {
-return fail(res, new Error('Email verification is not configured on this server yet. Add RESEND_API_KEY.'), 503);
+if (!emailServiceConfigured()) {
+return fail(res, new Error('Email verification is not configured. Add BREVO_API_KEY and a valid BREVO_SENDER_EMAIL in Render.'), 503);
 }
 
 const cx = await pool.connect();
@@ -258,8 +282,8 @@ const email = String(req.body.email || '').trim().toLowerCase();
 if (!email)
 return fail(res, new Error('Enter the email address used to register.'));
 
-if (!process.env.RESEND_API_KEY)
-return fail(res, new Error('Email service is not configured on this server.'), 503);
+if (!emailServiceConfigured())
+return fail(res, new Error('Email service is not configured. Add BREVO_API_KEY and a valid BREVO_SENDER_EMAIL in Render.'), 503);
 
 const cx = await pool.connect();
 
