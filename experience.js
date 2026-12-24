@@ -1,182 +1,76 @@
-/* Progressive visual enhancement and analytics presentation. */
+// Dark appearance preferences and the homepage Earth image viewer.
+function setAppearance(name) {
+  const allowed = ['graphite', 'midnight', 'evergreen'];
+  const value = allowed.includes(name) ? name : 'graphite';
+  document.documentElement.dataset.appearance = value;
+  document.querySelectorAll('.appearance-option').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.appearance === value));
+  });
+  try { localStorage.setItem('reloop_appearance', value); } catch (_) {}
+}
+function initAppearance() {
+  let saved = 'graphite';
+  try { saved = localStorage.getItem('reloop_appearance') || saved; } catch (_) {}
+  setAppearance(saved);
+}
 (() => {
-    'use strict';
-    const main = document.querySelector('.main-content');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const field = document.createElement('div');
-    field.className = 'ambient-field';
-    field.setAttribute('aria-hidden', 'true');
-    const canvas = document.createElement('canvas');
-    field.append(canvas);
-    main.prepend(field);
-    const ctx = canvas.getContext('2d');
-    const globe = document.getElementById('loopGlobe');
-    const globeCtx = globe?.getContext('2d');
-    let width = 0, height = 0, globeSize = 0, frame = 0, last = 0;
-    let globeVisible = true, accent = [30, 215, 96];
-    const pointer = { x: -1000, y: -1000, tx: -1000, ty: -1000, active: false };
-    let points = [];
-    let seed = 1729;
-    const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    function color() {
-        const active = document.querySelector('.screen:not(.hidden)');
-        const tone = active ? getComputedStyle(active).getPropertyValue('--workspace-tone').trim() : '';
-        const hex = tone || getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-        if (/^#[0-9a-f]{6}$/i.test(hex)) accent = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const view = document.getElementById('earthView');
+  const image = document.getElementById('earthImage');
+  if (!view || !image) return;
+  const minus = document.getElementById('earthZoomOut');
+  const plus = document.getElementById('earthZoomIn');
+  const reset = document.getElementById('earthReset');
+  const readout = document.getElementById('earthZoomLevel');
+  let zoom = 1, x = 0, y = 0, drag = null;
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  function update() {
+    const limit = view.clientWidth * Math.max(0, (1.12 * zoom - 1) / 2);
+    x = clamp(x, -limit, limit); y = clamp(y, -limit, limit);
+    image.style.transform = 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')';
+    view.classList.toggle('is-zoomed', zoom > 1);
+    if (minus) minus.disabled = zoom <= 1;
+    if (plus) plus.disabled = zoom >= 2;
+    if (readout) readout.textContent = zoom.toFixed(1) + '×';
+  }
+  function changeZoom(delta) {
+    zoom = clamp(Math.round((zoom + delta) * 10) / 10, 1, 2);
+    if (zoom === 1) { x = 0; y = 0; }
+    update();
+  }
+  plus?.addEventListener('click', () => changeZoom(.5));
+  minus?.addEventListener('click', () => changeZoom(-.5));
+  reset?.addEventListener('click', () => { zoom=1; x=0; y=0; update(); });
+  view.addEventListener('pointerdown', e => {
+    if (zoom <= 1 || e.button !== 0) return;
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY };
+    view.setPointerCapture(e.pointerId); view.classList.add('is-dragging');
+  });
+  view.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    x += e.clientX - drag.x; y += e.clientY - drag.y;
+    drag.x=e.clientX; drag.y=e.clientY; update();
+  });
+  const end = () => { drag=null; view.classList.remove('is-dragging'); };
+  view.addEventListener('pointerup', end);
+  view.addEventListener('pointercancel', end);
+  view.addEventListener('lostpointercapture', end);
+  view.addEventListener('keydown', e => {
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); changeZoom(.5); return; }
+    if (e.key === '-') { e.preventDefault(); changeZoom(-.5); return; }
+    const delta = { ArrowLeft:[-12,0], ArrowRight:[12,0], ArrowUp:[0,-12], ArrowDown:[0,12] }[e.key];
+    if (!delta || zoom <= 1) return;
+    e.preventDefault(); x+=delta[0]; y+=delta[1]; update();
+  });
+  window.addEventListener('resize', update);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.getElementById('themeMenu')?.classList.add('hidden');
+      document.querySelector('.theme-toggle-btn')?.setAttribute('aria-expanded','false');
     }
-    function sizeCanvas(el, w, h, context) {
-        if (!el || !context || !w || !h) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        el.width = Math.round(w * dpr);
-        el.height = Math.round(h * dpr);
-        context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    function resize() {
-        width = main.clientWidth;
-        height = window.innerHeight;
-        field.style.left = Math.max(0, main.getBoundingClientRect().left) + 'px';
-        sizeCanvas(canvas, width, height, ctx);
-        globeSize = globe?.getBoundingClientRect().width || 0;
-        sizeCanvas(globe, globeSize, globeSize, globeCtx);
-        seed = 1729;
-        points = Array.from({ length: Math.min(60, Math.max(18, Math.floor(width / 22))) }, () => ({
-            x: random(), y: random(), phase: random() * Math.PI * 2, speed: .3 + random() * .7
-        }));
-        if (reduced.matches) draw(0);
-    }
-    function drawField(t) {
-        if (!ctx) return;
-        ctx.clearRect(0, 0, width, height);
-        pointer.x += (pointer.tx - pointer.x) * .07;
-        pointer.y += (pointer.ty - pointer.y) * .07;
-        const positions = points.map(p => {
-            let x = p.x * width + Math.sin(t * .00022 * p.speed + p.phase) * 17;
-            let y = p.y * height + Math.cos(t * .00019 * p.speed + p.phase) * 14;
-            if (pointer.active) {
-                const dx = x - pointer.x, dy = y - pointer.y, distance = Math.hypot(dx, dy);
-                if (distance < 125 && distance > 1) {
-                    const push = (1 - distance / 125) * 24;
-                    x += dx / distance * push;
-                    y += dy / distance * push;
-                }
-            }
-            return { x, y };
-        });
-        const rgb = accent.join(',');
-        for (let i = 0; i < positions.length; i++) {
-            const a = positions[i];
-            for (let j = i + 1; j < positions.length; j++) {
-                const b = positions[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-                if (d > 110) continue;
-                ctx.strokeStyle = 'rgba(' + rgb + ',' + ((1 - d / 110) * .16) + ')';
-                ctx.lineWidth = .8;
-                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-            }
-            ctx.fillStyle = 'rgba(' + rgb + ',.30)';
-            ctx.beginPath(); ctx.arc(a.x, a.y, 1.35, 0, Math.PI * 2); ctx.fill();
-        }
-        if (pointer.active && !reduced.matches) {
-            const glow = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 180);
-            glow.addColorStop(0, 'rgba(' + rgb + ',.045)'); glow.addColorStop(1, 'rgba(' + rgb + ',0)');
-            ctx.fillStyle = glow; ctx.fillRect(pointer.x - 180, pointer.y - 180, 360, 360);
-        }
-    }
-    function drawGlobe(t) {
-        if (!globeCtx || !globeSize || !globeVisible) return;
-        const c = globeCtx, s = globeSize, mid = s / 2, r = s * .33, rgb = accent.join(',');
-        c.clearRect(0, 0, s, s);
-        const shine = c.createRadialGradient(mid - r * .48, mid - r * .65, 0, mid, mid, r * 1.25);
-        shine.addColorStop(0, 'rgba(67,132,113,.65)');
-        shine.addColorStop(.48, 'rgba(22,61,54,.85)');
-        shine.addColorStop(.83, 'rgba(8,25,27,.98)');
-        shine.addColorStop(1, 'rgba(40,96,77,.9)');
-        c.fillStyle = shine; c.beginPath(); c.arc(mid, mid, r, 0, Math.PI * 2); c.fill();
-        c.save(); c.beginPath(); c.arc(mid, mid, r, 0, Math.PI * 2); c.clip();
-        const turn = t * .00009 + (pointer.active ? Math.max(-.25, Math.min(.25, (pointer.tx / Math.max(width, 1) - .5) * .5)) : 0);
-        const tilt = .28;
-        function project(lat, lon) {
-            const x = Math.cos(lat) * Math.sin(lon + turn);
-            const y = Math.sin(lat), z = Math.cos(lat) * Math.cos(lon + turn);
-            return [mid + r * x, mid - r * (y * Math.cos(tilt) - z * Math.sin(tilt)), y * Math.sin(tilt) + z * Math.cos(tilt)];
-        }
-        function line(samples) {
-            c.beginPath(); let drawing = false;
-            for (const [x, y, z] of samples) {
-                if (z < 0) { drawing = false; continue; }
-                if (!drawing) { c.moveTo(x, y); drawing = true; } else c.lineTo(x, y);
-            }
-            c.strokeStyle = 'rgba(' + rgb + ',.27)'; c.lineWidth = .8; c.stroke();
-        }
-        for (let lat = -75; lat <= 75; lat += 15) {
-            line(Array.from({ length: 121 }, (_, i) => project(lat * Math.PI / 180, i * Math.PI * 2 / 120)));
-        }
-        for (let lon = 0; lon < 360; lon += 15) {
-            line(Array.from({ length: 61 }, (_, i) => project(-Math.PI / 2 + i * Math.PI / 60, lon * Math.PI / 180)));
-        }
-        for (let i = 0; i < 180; i++) {
-            const lat = Math.asin(2 * ((i * 73 % 181) / 181) - 1);
-            const lon = (i * 2.399963);
-            const [x, y, z] = project(lat, lon);
-            if (z <= .08) continue;
-            c.fillStyle = 'rgba(' + rgb + ',' + (.2 + z * .45) + ')';
-            c.beginPath(); c.arc(x, y, .8 + z * .65, 0, Math.PI * 2); c.fill();
-        }
-        c.restore();
-        c.strokeStyle = 'rgba(' + rgb + ',.48)'; c.lineWidth = 1;
-        c.beginPath(); c.arc(mid, mid, r, 0, Math.PI * 2); c.stroke();
-        for (const [angle, alpha, radius] of [[-.45, .55, .47], [.55, .28, .44]]) {
-            c.save(); c.translate(mid, mid); c.rotate(angle);
-            c.strokeStyle = 'rgba(' + rgb + ',' + alpha + ')'; c.lineWidth = 1;
-            c.beginPath(); c.ellipse(0, 0, s * radius, s * .15, 0, 0, Math.PI * 2); c.stroke();
-            const a = t * .00045 + angle * 5;
-            c.fillStyle = 'rgb(' + rgb + ')'; c.shadowColor = 'rgb(' + rgb + ')'; c.shadowBlur = 12;
-            c.beginPath(); c.arc(Math.cos(a) * s * radius, Math.sin(a) * s * .15, 2.5, 0, Math.PI * 2); c.fill();
-            c.restore();
-        }
-    }
-    function draw(t) { drawField(t); drawGlobe(t); }
-    function tick(t) {
-        if (document.hidden || reduced.matches) { frame = 0; return; }
-        if (t - last >= 33) { draw(t); last = t; }
-        frame = requestAnimationFrame(tick);
-    }
-    function motionChanged() {
-        if (frame) cancelAnimationFrame(frame);
-        frame = 0;
-        if (reduced.matches || document.hidden) draw(0);
-        else frame = requestAnimationFrame(tick);
-    }
-    main.addEventListener('pointermove', e => {
-        const rect = main.getBoundingClientRect();
-        pointer.tx = e.clientX - rect.left; pointer.ty = e.clientY; pointer.active = true;
-    }, { passive: true });
-    main.addEventListener('pointerleave', () => { pointer.active = false; });
-    document.querySelectorAll('.portal-card').forEach(card => {
-        card.addEventListener('pointermove', e => {
-            const rect = card.getBoundingClientRect();
-            card.style.setProperty('--card-x', (e.clientX - rect.left) + 'px');
-            card.style.setProperty('--card-y', (e.clientY - rect.top) + 'px');
-        }, { passive: true });
-        card.addEventListener('pointerleave', () => {
-            card.style.removeProperty('--card-x'); card.style.removeProperty('--card-y');
-        });
-    });
-    if ('IntersectionObserver' in window && globe) {
-        new IntersectionObserver(entries => { globeVisible = entries[0].isIntersecting; if (reduced.matches) draw(0); }).observe(globe);
-    }
-    new MutationObserver(() => { color(); if (reduced.matches) draw(0); }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-    const screenObserver = new MutationObserver(() => { color(); if (reduced.matches) draw(0); });
-    document.querySelectorAll('.screen').forEach(el => screenObserver.observe(el, { attributes: true, attributeFilter: ['class'] }));
-    window.addEventListener('resize', resize);
-    if ('ResizeObserver' in window) {
-        const observer = new ResizeObserver(resize);
-        observer.observe(main);
-        if (globe) observer.observe(globe);
-    }
-    document.addEventListener('visibilitychange', motionChanged);
-    reduced.addEventListener('change', motionChanged);
-    color(); resize(); motionChanged();
+  });
+  update();
 })();
+
 
 // Analytics requests report failures and retain the last successful view.
 let analyticsRequest = 0;
