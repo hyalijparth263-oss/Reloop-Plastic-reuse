@@ -3,6 +3,8 @@
 require('dotenv').config();
 
 const fs = require('fs'), path = require('path');
+const { attachPickupEstimates } = require('./pickup-eta');
+const { buildCsvReport } = require('./csv-report');
 const express = require('express'), http = require('http'), cors = require('cors'), bcrypt = require('bcryptjs'), jwt = require('jsonwebtoken'), crypto = require('crypto'), { Pool } = require('pg'), { Server } = require('socket.io');
 
 const app = express(), server = http.createServer(app), io = new Server(server, { cors: { origin: process.env.APP_ORIGIN || true } });
@@ -473,7 +475,7 @@ res.status(201).json({ ...created, unassigned: !created.centre_id });
 app.get('/api/returns/mine', auth, roles('customer'), asyncRoute(async (req, res) => {
 const [r, w] = await Promise.all([
 pool.query(
-'SELECT id,tracking_code,plastic_type,weight_grams,area,pickup_address,pickup_latitude,pickup_longitude,status,created_at FROM returns WHERE customer_id=$1 ORDER BY created_at DESC',
+'SELECT r.id,r.tracking_code,r.plastic_type,r.weight_grams,r.area,r.pickup_address,r.pickup_latitude,r.pickup_longitude,r.status,r.created_at,r.collected_at,b.id batch_id FROM returns r LEFT JOIN LATERAL(SELECT p.id FROM batch_returns br JOIN pickup_batches p ON p.id=br.batch_id WHERE br.return_id=r.id AND p.status<>\'cancelled\' ORDER BY p.created_at DESC LIMIT 1) b ON true WHERE r.customer_id=$1 ORDER BY r.created_at DESC',
 [req.user.id]
 ),
 pool.query(
@@ -483,7 +485,7 @@ pool.query(
 ]);
 
 res.json({
-returns: r.rows,
+returns: await attachPickupEstimates(pool, r.rows),
 rewards: {
 confirmed_grams: w.rows[0].grams,
 points: w.rows[0].points
@@ -492,14 +494,14 @@ points: w.rows[0].points
 }));
 
 app.get('/api/returns/:id', auth, asyncRoute(async (req, res) => {
-const sql = "SELECT r.id,r.tracking_code,r.plastic_type,r.weight_grams,r.area,r.status,r.created_at,CASE WHEN r.status IN('pending','verified') THEN r.pickup_latitude END pickup_latitude,CASE WHEN r.status IN('pending','verified') THEN r.pickup_longitude END pickup_longitude,c.id centre_id,c.name centre_name,CASE WHEN r.status IN('pending','verified') OR (r.status='collected' AND b.status='in_progress') THEN c.latitude END centre_latitude,CASE WHEN r.status IN('pending','verified') OR (r.status='collected' AND b.status='in_progress') THEN c.longitude END centre_longitude,b.status batch_status,CASE WHEN b.status='in_progress' AND r.status IN('pending','verified','collected') THEN b.driver_id END driver_id,CASE WHEN b.status='in_progress' AND r.status IN('pending','verified','collected') THEN loc.latitude END driver_latitude,CASE WHEN b.status='in_progress' AND r.status IN('pending','verified','collected') THEN loc.longitude END driver_longitude FROM returns r LEFT JOIN centres c ON c.id=r.centre_id LEFT JOIN batch_returns br ON br.return_id=r.id LEFT JOIN pickup_batches b ON b.id=br.batch_id LEFT JOIN LATERAL(SELECT latitude,longitude FROM driver_locations WHERE driver_id=b.driver_id ORDER BY recorded_at DESC LIMIT 1) loc ON true WHERE (r.id::text=$1 OR lower(r.tracking_code)=lower($1)) AND (r.customer_id=$2 OR $3 IN('collection_center','company','driver','admin')) ORDER BY b.created_at DESC NULLS LAST LIMIT 1";
+const sql = "SELECT r.id,r.tracking_code,r.plastic_type,r.weight_grams,r.area,r.status,r.created_at,r.collected_at,b.id batch_id,CASE WHEN r.status IN('pending','verified') THEN r.pickup_latitude END pickup_latitude,CASE WHEN r.status IN('pending','verified') THEN r.pickup_longitude END pickup_longitude,c.id centre_id,c.name centre_name,CASE WHEN r.status IN('pending','verified') OR (r.status='collected' AND b.status='in_progress') THEN c.latitude END centre_latitude,CASE WHEN r.status IN('pending','verified') OR (r.status='collected' AND b.status='in_progress') THEN c.longitude END centre_longitude,b.status batch_status,CASE WHEN b.status='in_progress' AND r.status IN('pending','verified','collected') THEN b.driver_id END driver_id,CASE WHEN b.status='in_progress' AND r.status IN('pending','verified','collected') THEN loc.latitude END driver_latitude,CASE WHEN b.status='in_progress' AND r.status IN('pending','verified','collected') THEN loc.longitude END driver_longitude FROM returns r LEFT JOIN centres c ON c.id=r.centre_id LEFT JOIN batch_returns br ON br.return_id=r.id LEFT JOIN pickup_batches b ON b.id=br.batch_id AND b.status<>'cancelled' LEFT JOIN LATERAL(SELECT latitude,longitude FROM driver_locations WHERE driver_id=b.driver_id ORDER BY recorded_at DESC LIMIT 1) loc ON true WHERE (r.id::text=$1 OR lower(r.tracking_code)=lower($1)) AND (r.customer_id=$2 OR $3 IN('collection_center','company','driver','admin')) ORDER BY b.created_at DESC NULLS LAST LIMIT 1";
 
 const { rows } = await pool.query(sql, [req.params.id, req.user.id, req.user.role]);
 
 if (!rows[0])
 return fail(res, new Error('Return not found.'), 404);
 
-res.json(rows[0]);
+res.json((await attachPickupEstimates(pool, rows))[0]);
 }));
 
 // ==========================================
@@ -562,6 +564,9 @@ res.json({ batches: rows });
 }));
 
 app.post('/api/centre/batches', auth, roles('collection_center', 'admin'), asyncRoute(async (req, res) => {
+if (req.body.scheduled_at && (!Number.isFinite(Date.parse(req.body.scheduled_at)) ||
+    Date.parse(req.body.scheduled_at) < Date.now() - 60000))
+throw Error('Choose a valid future pickup date and time.');
 const cx = await pool.connect();
 
 try {
@@ -605,7 +610,7 @@ if (grams > Number(d.rows[0].capacity_grams))
 throw Error('Available vehicle capacity is below the selected batch weight.');
 
 const batch = await cx.query(
-"INSERT INTO pickup_batches(centre_id,area,driver_id,vehicle_id,status,expected_grams,scheduled_at) VALUES($1,$2,$3,$4,'assigned',$5,COALESCE($6::timestamptz,now())) RETURNING id",
+"INSERT INTO pickup_batches(centre_id,area,driver_id,vehicle_id,status,expected_grams,scheduled_at) VALUES($1,$2,$3,$4,'assigned',$5,COALESCE($6::timestamptz,now()+interval '30 minutes')) RETURNING id",
 [centre.rows[0].id, req.body.area, d.rows[0].id, d.rows[0].vehicle_id, grams, req.body.scheduled_at || null]
 );
 
@@ -614,8 +619,8 @@ await cx.query(
 [centre.rows[0].id, ids]
 );
 
-for (const r of list.rows)
-await cx.query('INSERT INTO batch_returns(batch_id,return_id) VALUES($1,$2)', [batch.rows[0].id, r.id]);
+for (const [index, id] of ids.entries())
+await cx.query('INSERT INTO batch_returns(batch_id,return_id,stop_order) VALUES($1,$2,$3)', [batch.rows[0].id, id, index + 1]);
 
 await cx.query("UPDATE drivers SET status='assigned' WHERE id=$1", [d.rows[0].id]);
 await cx.query("UPDATE vehicles SET status='assigned' WHERE id=$1", [d.rows[0].vehicle_id]);
@@ -723,7 +728,7 @@ cx.release();
 
 app.get('/api/company/batches', auth, roles('company', 'admin'), asyncRoute(async (req, res) => {
 const { rows } = await pool.query(
-`SELECT b.id,b.area,b.status,b.expected_grams,b.received_grams,COUNT(br.return_id)::int return_count FROM pickup_batches b JOIN batch_returns br ON br.batch_id=b.id WHERE b.company_id IN(SELECT company_id FROM company_users WHERE user_id=$1) OR $2='admin' GROUP BY b.id ORDER BY b.created_at DESC`,
+`SELECT b.id,b.area,b.status,b.expected_grams,b.received_grams,b.scheduled_at,COUNT(br.return_id)::int return_count FROM pickup_batches b JOIN batch_returns br ON br.batch_id=b.id WHERE b.company_id IN(SELECT company_id FROM company_users WHERE user_id=$1) OR $2='admin' GROUP BY b.id ORDER BY b.created_at DESC`,
 [req.user.id, req.user.role]
 );
 
@@ -864,25 +869,29 @@ cx.release();
 // ANALYTICS
 // ==========================================
 
-app.get('/api/analytics', auth, roles('company', 'collection_center', 'admin'), asyncRoute(async (req, res) => {
-const { rows } = await pool.query(
-"SELECT COALESCE(SUM(weight_grams),0)::numeric submitted,COUNT(*)::int count,COALESCE(SUM(weight_grams) FILTER(WHERE status='received'),0)::numeric received FROM returns"
-);
+const analyticsKg = grams => (Number(grams || 0) / 1000).toFixed(3);
 
-const x = rows[0];
+app.get('/api/analytics', auth, roles('company', 'collection_center', 'admin'), asyncRoute(async (req, res) => {
+const [totals, materials, receivedBatches] = await Promise.all([
+pool.query("SELECT COALESCE(SUM(weight_grams),0)::numeric submitted,COUNT(*)::int count,COALESCE(SUM(weight_grams) FILTER(WHERE status NOT IN('received','cancelled')),0)::numeric pending FROM returns WHERE status<>'cancelled'"),
+pool.query("SELECT plastic_type,COALESCE(SUM(weight_grams),0)::numeric grams,COUNT(*)::int count FROM returns WHERE status<>'cancelled' GROUP BY plastic_type ORDER BY SUM(weight_grams) DESC,plastic_type"),
+pool.query("SELECT COALESCE((SELECT SUM(COALESCE(received_grams,expected_grams)) FROM pickup_batches WHERE status='completed'),0) + COALESCE((SELECT SUM(r.weight_grams) FROM returns r WHERE r.status='received' AND NOT EXISTS(SELECT 1 FROM batch_returns br JOIN pickup_batches b ON b.id=br.batch_id WHERE br.return_id=r.id AND b.status='completed')),0) AS received")
+]);
+const x = totals.rows[0];
 const submitted = Number(x.submitted);
-const received = Number(x.received);
-const progress = submitted ? Math.round(received * 100 / submitted) : 0;
+const received = Number(receivedBatches.rows[0].received);
+const progress = submitted ? Math.min(100, Math.round(received * 100 / submitted)) : 0;
 
 res.json({
 metrics: {
-aTotal: kg(submitted),
+aTotal: analyticsKg(submitted),
 aCount: x.count,
-aReceived: kg(received),
-aPending: kg(Math.max(0, submitted - received)),
+aReceived: analyticsKg(received),
+aPending: analyticsKg(x.pending),
 aProgressText: `${progress}% received`,
 aProgress: `${progress}%`
-}
+},
+materials: materials.rows.map(r => ({ type: r.plastic_type, grams: Number(r.grams), count: r.count }))
 });
 }));
 
@@ -942,7 +951,7 @@ distance_meters: r.distance_meters
 
 app.get('/api/driver/assignments', auth, roles('driver'), asyncRoute(async (req, res) => {
 const { rows } = await pool.query(
-"SELECT b.*,d.id driver_id,c.id centre_id,c.name centre_name,c.address centre_address,c.latitude centre_latitude,c.longitude centre_longitude,co.name company_name,co.address company_address,co.latitude company_latitude,co.longitude company_longitude,r.id return_id,r.status return_status,r.tracking_code,r.pickup_address,r.contact_mobile,r.pickup_latitude,r.pickup_longitude,r.weight_grams expected_return_grams,r.area,l.latitude driver_latitude,l.longitude driver_longitude FROM drivers d JOIN pickup_batches b ON b.driver_id=d.id JOIN centres c ON c.id=b.centre_id LEFT JOIN companies co ON co.id=b.company_id JOIN batch_returns br ON br.batch_id=b.id JOIN returns r ON r.id=br.return_id LEFT JOIN LATERAL(SELECT latitude,longitude FROM driver_locations WHERE driver_id=d.id ORDER BY recorded_at DESC LIMIT 1) l ON true WHERE d.user_id=$1 AND b.status NOT IN('received','completed','cancelled') ORDER BY b.scheduled_at",
+"SELECT b.*,d.id driver_id,c.id centre_id,c.name centre_name,c.address centre_address,c.latitude centre_latitude,c.longitude centre_longitude,co.name company_name,co.address company_address,co.latitude company_latitude,co.longitude company_longitude,r.id return_id,r.status return_status,r.tracking_code,r.pickup_address,r.contact_mobile,r.pickup_latitude,r.pickup_longitude,r.weight_grams expected_return_grams,r.area,l.latitude driver_latitude,l.longitude driver_longitude FROM drivers d JOIN pickup_batches b ON b.driver_id=d.id JOIN centres c ON c.id=b.centre_id LEFT JOIN companies co ON co.id=b.company_id JOIN batch_returns br ON br.batch_id=b.id JOIN returns r ON r.id=br.return_id LEFT JOIN LATERAL(SELECT latitude,longitude FROM driver_locations WHERE driver_id=d.id ORDER BY recorded_at DESC LIMIT 1) l ON true WHERE d.user_id=$1 AND b.status NOT IN('received','completed','cancelled') ORDER BY b.scheduled_at,br.stop_order NULLS LAST,r.created_at,r.id",
 [req.user.id]
 );
 
@@ -997,7 +1006,7 @@ if (batch.capacity_grams == null || newWeight > Number(batch.capacity_grams))
 throw Error('This return exceeds the vehicle’s remaining capacity. Ask the centre to assign another route.');
 
 await cx.query(
-'INSERT INTO batch_returns(batch_id,return_id) VALUES($1,$2)',
+'INSERT INTO batch_returns(batch_id,return_id,stop_order) SELECT $1,$2,COALESCE(MAX(stop_order),0)+1 FROM batch_returns WHERE batch_id=$1',
 [batch.id, returnRow.return_id]
 );
 
@@ -1132,7 +1141,7 @@ let changed = null, updatedBatch = null;
 
 for (const [from, to] of Object.entries(transitions)) {
 const q = await pool.query(
-'UPDATE pickup_batches SET status=$1 WHERE id=$2 AND driver_id IN(SELECT id FROM drivers WHERE user_id=$3) AND status=$4 RETURNING id,centre_id,company_id',
+"UPDATE pickup_batches SET status=$1,accepted_at=CASE WHEN $1='accepted' THEN now() ELSE accepted_at END WHERE id=$2 AND driver_id IN(SELECT id FROM drivers WHERE user_id=$3) AND status=$4 RETURNING id,centre_id,company_id",
 [to, req.params.id, req.user.id, from]
 );
 
@@ -1354,19 +1363,10 @@ res.json({ ok: true });
 
 app.get('/api/analytics/report', auth, roles('company', 'collection_center', 'admin'), asyncRoute(async (req, res) => {
 const { rows } = await pool.query(
-'SELECT id,area,plastic_type,weight_grams,status,created_at FROM returns ORDER BY created_at DESC'
+"SELECT r.id,r.tracking_code,r.area,r.plastic_type,r.weight_grams,r.status,r.created_at,r.collected_grams,r.collected_at,b.id batch_id FROM returns r LEFT JOIN LATERAL(SELECT p.id FROM batch_returns br JOIN pickup_batches p ON p.id=br.batch_id WHERE br.return_id=r.id AND p.status<>'cancelled' ORDER BY p.created_at DESC LIMIT 1) b ON true ORDER BY r.created_at DESC"
 );
-
-const q = [
-'id,area,plastic_type,weight_grams,status,created_at',
-...rows.map(r =>
-[r.id, r.area, r.plastic_type, r.weight_grams, r.status, r.created_at]
-.map(v => '"' + String(v ?? '').replaceAll('"', '""') + '"')
-.join(',')
-)
-].join('\n');
-
-res.json({ csv: q });
+const reportRows = await attachPickupEstimates(pool, rows);
+res.json({ csv: buildCsvReport(reportRows) });
 }));
 
 app.post('/api/admin/companies', auth, roles('admin'), asyncRoute(async (req, res) => {
@@ -1825,7 +1825,13 @@ if (demoAccountsEnabled()) demoAccountPassword();
 .then(ensureDemoStaff)
 .then(() => server.listen(port, () => console.log(`ReLoop API listening on ${port}`)))
 .catch(e => {
+if (String(e.message).includes('client password must be a string')) {
+console.error('Database startup failed: PostgreSQL did not receive a password.');
+console.error('Create or edit the local .env file in the project folder.');
+console.error('Set DATABASE_URL to your PostgreSQL connection URL, then run npm start again.');
+} else {
 console.error('Database startup setup failed:', e.message);
+}
 process.exitCode = 1;
 pool.end().catch(() => {});
 });
