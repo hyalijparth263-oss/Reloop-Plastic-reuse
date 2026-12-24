@@ -58,6 +58,17 @@ END $$;
 COMMIT;
 -- Populate centre/service area, driver, and company mappings only from administrator-verified operational data.
 
+-- Keep the customer pickup sequence stable for arrival estimates.
+ALTER TABLE pickup_batches ADD COLUMN IF NOT EXISTS accepted_at timestamptz;
+ALTER TABLE batch_returns ADD COLUMN IF NOT EXISTS stop_order integer;
+WITH ordered AS (
+  SELECT br.batch_id,br.return_id,
+    row_number() OVER (PARTITION BY br.batch_id ORDER BY r.created_at,r.id)::integer AS n
+  FROM batch_returns br JOIN returns r ON r.id=br.return_id
+)
+UPDATE batch_returns br SET stop_order=o.n FROM ordered o
+WHERE br.batch_id=o.batch_id AND br.return_id=o.return_id AND br.stop_order IS NULL;
+
 -- Permit valid customer requests to wait in the unassigned queue until an active centre is configured.
 DO $$ BEGIN
   IF to_regclass('public.returns') IS NOT NULL THEN
