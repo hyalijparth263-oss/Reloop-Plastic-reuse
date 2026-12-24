@@ -13,6 +13,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Manrope:wght@600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="experience.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
@@ -71,7 +72,7 @@
                             <span class="nav-label">Collection Centre</span>
                             <span class="nav-arrow">›</span>
                         </button>
-                        <button class="nav-item nav" id="navDriver" onclick="openWorkspace('driver')" data-tooltip="Driver Workspace"><span class="nav-label">Driver Workspace</span></button>
+                        <button class="nav-item nav" id="navDriver" onclick="openWorkspace('driver')" data-tooltip="Driver Workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v11H3zM15 10h4l3 4v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="nav-label">Driver Workspace</span></button>
                         <button class="nav-item nav" id="navCompany" onclick="openWorkspace('company')"
                             data-tooltip="Company Portal">
                             <svg viewBox="0 0 24 24">
@@ -230,8 +231,8 @@
       <div class="home-hero-actions"><button class="btn btn-primary" onclick="openPortal('customer')">Start a return <span>→</span></button><button class="btn btn-secondary" onclick="showTracking()">Track a return</button></div>
       <div class="home-trust-line"><span class="home-live-dot"></span> Request · pickup · recovery, all in one place</div>
     </div>
-    <div class="home-hero-art" aria-label="Earth viewed from space">
-      <div class="home-earth-glow"></div><div class="home-earth-frame"><img src="https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&amp;fit=crop&amp;w=1200&amp;q=85" alt="Earth and its blue atmosphere from space" loading="eager"></div>
+    <div class="home-hero-art" aria-label="Interactive circular recovery illustration">
+      <div class="home-earth-glow"></div><canvas id="loopGlobe" class="loop-globe" aria-hidden="true"></canvas>
       <div class="home-earth-card"><span class="home-card-mark">↻</span><div><small>THE RELOOP ROUTE</small><strong>Waste back into use</strong><span>Homes&nbsp; → &nbsp;Local teams&nbsp; → &nbsp;Recyclers</span></div></div>
     </div>
   </div>
@@ -375,6 +376,7 @@
                                 <span class="btn-arrow">→</span>
                             </button>
                             <p id="returnMessage" class="status-message"></p>
+                            <div id="submittedTracking" class="submitted-tracking" aria-live="polite"></div>
                         </div>
 
                         <!-- RETURN HISTORY -->
@@ -451,6 +453,7 @@
                         </div>
 
                         <div id="trackingResult" class="tracking-output"></div>
+                        <p id="trackingLiveStatus" class="muted-text" aria-live="polite"></p>
                         <div id="trackingMap" class="live-map hidden" aria-label="Live return tracking map"></div>
 
                         <button class="text-back-btn" onclick="showCustomer()">← Back to Customer Workspace</button>
@@ -485,6 +488,8 @@
                             <div id="centreSelection" class="records-grid"><div class="empty-state"><strong>No locality selected</strong><p>Choose “Review requests” in a locality card to begin.</p></div></div>
                             <label class="driver-select-field" for="driverSelect"><span>Assign this route to</span><select id="driverSelect" aria-label="Assign this route to a centre driver"><option value="">Choose a locality first</option></select></label>
                             <p id="driverAvailability" class="muted-text" aria-live="polite">The driver assigned to your centre is shown after you choose a locality.</p>
+                            <label class="driver-select-field" for="pickupSchedule"><span>First pickup date and time · India (IST)</span><input id="pickupSchedule" type="datetime-local" required></label>
+                            <p class="muted-text">The first stop uses this planned time. Later stops receive estimated times in route order.</p>
                             <button id="pickupBtn" class="btn btn-primary" onclick="requestPickup()" disabled>Assign selected returns <span>→</span></button>
                         </div>
                         <div class="panel centre-work-panel">
@@ -572,10 +577,10 @@
                                 transparency.</p>
                         </div>
                         <div class="header-actions">
-                            <button class="btn btn-secondary" onclick="loadAnalytics()">
+                            <button id="analyticsRefresh" class="btn btn-secondary" onclick="loadAnalytics()">
                                 <span>↻ Refresh Data</span>
                             </button>
-                            <button class="btn btn-primary" onclick="downloadReport()">
+                            <button id="analyticsExport" class="btn btn-primary" onclick="downloadReport()">
                                 <span>Export Audit CSV ↓</span>
                             </button>
                         </div>
@@ -604,6 +609,8 @@
                         </div>
                     </div>
 
+                    <p id="analyticsStatus" class="analytics-status" role="status" aria-live="polite"></p>
+
                     <div class="panel">
                         <div class="panel-header">
                             <div>
@@ -615,8 +622,11 @@
                         <div class="progress-bar-container large">
                             <div id="aProgress" class="progress-bar-fill"></div>
                         </div>
-                        <p class="muted-text">Proportion of citizen-returned plastic successfully processed into company
-                            facilities.</p>
+                        <p class="muted-text">Confirmed recycler weight as a share of submitted plastic weight.</p>
+                    </div>
+                    <div class="panel analytics-material-panel">
+                        <div class="panel-header"><div><span class="panel-kicker">MATERIAL MIX</span><h2>Submitted by plastic type</h2></div></div>
+                        <div id="analyticsMaterials" class="analytics-materials" aria-live="polite"></div>
                     </div>
                 </section>
 
@@ -724,6 +734,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="/socket.io/socket.io.js"></script>
     <script src="script.js"></script>
+    <script src="experience.js"></script>
 </body>
 
 </html>
