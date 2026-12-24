@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-appearance="graphite">
 
 <head>
     <meta charset="UTF-8">
@@ -85,7 +85,7 @@
                     </div>
                 </div>
 
-                <div class="nav-section"><div class="library-header"><p class="section-title">PUNE DEMO CENTRES</p><span class="library-badge">8 MAP POINTS</span></div><p class="muted-text">Demo map points are near public Pune civic-service addresses. They are not confirmed plastic drop-off or pickup facilities.</p></div>
+                <div class="nav-section"><details class="sidebar-note"><summary>Pune demo locations <span>8</span></summary><p>These map points are near public civic-service addresses. They are not confirmed plastic drop-off or pickup facilities.</p></details></div>
 
                 <div class="nav-section">
                     <p class="section-title">INSIGHTS & INFO</p>
@@ -148,56 +148,17 @@
                 <div class="topbar-right">
                     <!-- CUSTOM COLOR THEME PICKER -->
                     <div class="theme-dropdown-container">
-                        <button class="theme-toggle-btn" onclick="toggleThemeMenu()" title="Customize Color Theme">
+                        <button class="theme-toggle-btn" onclick="toggleThemeMenu()" title="Choose appearance" aria-label="Choose appearance" aria-controls="themeMenu" aria-expanded="false">
                             <span class="theme-dot" id="themeDotIndicator"></span>
-                            <span>Theme</span>
+                            <span>Appearance</span>
                             <span class="theme-arrow">▾</span>
                         </button>
                         <div class="theme-menu hidden" id="themeMenu">
-                            <div class="theme-menu-header">
-                                <strong>COLOR THEME</strong>
-                                <button class="theme-reset-link" onclick="resetDefaultTheme()">Reset to default</button>
-                            </div>
-                            <div class="theme-presets-grid">
-                                <button class="theme-preset-btn active" data-color="#1ed760"
-                                    onclick="applyTheme('#1ed760')" title="Default accent">
-                                    <span class="preset-color" style="background:#1ed760;"></span>
-                                    <span>Default</span>
-                                </button>
-                                <button class="theme-preset-btn" data-color="#38bdf8" onclick="applyTheme('#38bdf8')"
-                                    title="Electric Ocean">
-                                    <span class="preset-color" style="background:#38bdf8;"></span>
-                                    <span>Ocean</span>
-                                </button>
-                                <button class="theme-preset-btn" data-color="#a855f7" onclick="applyTheme('#a855f7')"
-                                    title="Cyber Neon">
-                                    <span class="preset-color" style="background:#a855f7;"></span>
-                                    <span>Purple</span>
-                                </button>
-                                <button class="theme-preset-btn" data-color="#f59e0b" onclick="applyTheme('#f59e0b')"
-                                    title="Amber Sunset">
-                                    <span class="preset-color" style="background:#f59e0b;"></span>
-                                    <span>Amber</span>
-                                </button>
-                                <button class="theme-preset-btn" data-color="#f43f5e" onclick="applyTheme('#f43f5e')"
-                                    title="Crimson Ruby">
-                                    <span class="preset-color" style="background:#f43f5e;"></span>
-                                    <span>Coral</span>
-                                </button>
-                                <button class="theme-preset-btn" data-color="#14b8a6" onclick="applyTheme('#14b8a6')"
-                                    title="Teal Pure">
-                                    <span class="preset-color" style="background:#14b8a6;"></span>
-                                    <span>Teal</span>
-                                </button>
-                            </div>
-                            <div class="custom-color-row">
-                                <label for="customColorPicker">Custom Hex Accent</label>
-                                <div class="custom-picker-wrapper">
-                                    <input type="color" id="customColorPicker" value="#1ed760"
-                                        oninput="applyTheme(this.value)">
-                                    <input type="text" id="customColorHex" value="#1ed760" placeholder="#1ed760"
-                                        onchange="applyTheme(this.value)">
-                                </div>
+                            <div class="theme-menu-header"><strong>Appearance</strong><span>Dark palettes</span></div>
+                            <div class="appearance-options" role="group" aria-label="Choose a dark palette">
+                                <button type="button" class="appearance-option" data-appearance="graphite" onclick="setAppearance('graphite')"><i class="swatch graphite"></i><span>Graphite</span><b aria-hidden="true">✓</b></button>
+                                <button type="button" class="appearance-option" data-appearance="midnight" onclick="setAppearance('midnight')"><i class="swatch midnight"></i><span>Midnight</span><b aria-hidden="true">✓</b></button>
+                                <button type="button" class="appearance-option" data-appearance="evergreen" onclick="setAppearance('evergreen')"><i class="swatch evergreen"></i><span>Evergreen</span><b aria-hidden="true">✓</b></button>
                             </div>
                         </div>
                     </div>
@@ -231,9 +192,20 @@
       <div class="home-hero-actions"><button class="btn btn-primary" onclick="openPortal('customer')">Start a return <span>→</span></button><button class="btn btn-secondary" onclick="showTracking()">Track a return</button></div>
       <div class="home-trust-line"><span class="home-live-dot"></span> Request · pickup · recovery, all in one place</div>
     </div>
-    <div class="home-hero-art" aria-label="Interactive circular recovery illustration">
-      <div class="home-earth-glow"></div><canvas id="loopGlobe" class="loop-globe" aria-hidden="true"></canvas>
-      <div class="home-earth-card"><span class="home-card-mark">↻</span><div><small>THE RELOOP ROUTE</small><strong>Waste back into use</strong><span>Homes&nbsp; → &nbsp;Local teams&nbsp; → &nbsp;Recyclers</span></div></div>
+    <div class="home-hero-art">
+      <div id="earthView" class="earth-stage" tabindex="0" role="region" aria-label="Earth image viewer. Zoom with plus or minus and use arrow keys to pan.">
+        <img id="earthImage" src="earth.jpg" alt="Apollo 17 photograph of Earth showing Africa, oceans and clouds" draggable="false">
+      </div>
+      <div class="earth-controls">
+        <span class="earth-hint">Earth image</span>
+        <div class="earth-actions">
+          <button id="earthZoomOut" type="button" aria-label="Zoom out" disabled>−</button>
+          <span id="earthZoomLevel" aria-live="polite">1.0×</span>
+          <button id="earthZoomIn" type="button" aria-label="Zoom in">+</button>
+          <button id="earthReset" type="button">Reset</button>
+        </div>
+      </div>
+      <a class="earth-credit" href="https://www.nasa.gov/image-article/blue-marble-view-from-apollo-17/" target="_blank" rel="noopener">Apollo 17 · NASA, 1972</a>
     </div>
   </div>
   <section class="home-section home-portals">
