@@ -19,10 +19,10 @@ function selectAuthRole(role) {
   roleChoice = role;
   const publicRole = ['customer', 'company'].includes(role);
   const copy = {
-    customer: { badge: 'Customer portal', heading: 'A simple way to return plastic.', description: 'Create a pickup request, set your doorstep location and follow the collection.', features: ['Create a return request', 'Set the pickup pin', 'Track collection and rewards'] },
-    collection_center: { badge: 'Collection Centre portal', heading: 'Your local pickup desk.', description: 'Centre accounts are provisioned for their own service area and driver team.', features: ['Review only your centre’s queue', 'Assign your centre’s available driver', 'Track route and centre arrival'] },
-    driver: { badge: 'Driver portal', heading: 'Your route, one clear stop at a time.', description: 'Sign in with the driver email assigned by your collection centre.', features: ['Receive centre-assigned routes', 'Share your live position', 'Confirm each pickup stop'] },
-    company: { badge: 'Company portal', heading: 'Receive recovered material.', description: 'Create a company account or sign in to manage your receiving point and incoming batches.', features: ['Save a receiving address', 'Follow inbound deliveries', 'Confirm received weight'] }
+    customer: { badge: 'Customer portal', heading: 'A simple way to return plastic.', description: 'Create a pickup request, set your doorstep location and follow the collection.', features: ['01 · Choose plastic and enter its weight', '02 · Pin your pickup address', '03 · Track collection and confirmed impact'] },
+    collection_center: { badge: 'Collection Centre portal', heading: 'Your local pickup desk.', description: 'Centre accounts are provisioned for their own service area and driver team.', features: ['01 · Review requests by locality', '02 · Verify returns and assign a driver', '03 · Confirm receipt and dispatch onward'] },
+    driver: { badge: 'Driver portal', heading: 'Your route, one clear stop at a time.', description: 'Sign in with the driver email assigned by your collection centre.', features: ['01 · Accept your assigned route', '02 · Start GPS and follow each stop', '03 · Record pickups and arrival'] },
+    company: { badge: 'Company portal', heading: 'Receive recovered material.', description: 'Create a company account or sign in to manage your receiving point and incoming batches.', features: ['01 · Save your receiving address', '02 · Follow inbound deliveries', '03 · Confirm the received weight'] }
   }[role] || {};
   if ($('authRoleBadge')) $('authRoleBadge').textContent = copy.badge || roleLabel(role) + ' portal';
   if ($('authArtHeading')) $('authArtHeading').textContent = copy.heading || 'ReLoop workspace';
@@ -481,7 +481,7 @@ function setPickupLocation(latitude, longitude, pan = true) {
   }
 }
 function portalRoleFromPath() { return Object.keys(PORTAL_PATHS).find(role => PORTAL_PATHS[role] === location.pathname) || null }
-function renderPathPortal() { const role = portalRoleFromPath(); if (role) { if (user?.role === role) openWorkspace(role); else openRoleLogin(role) } else screen('homeScreen', false) }
+function renderPathPortal() { const role = portalRoleFromPath(); if (role) { if (user?.role === role) openWorkspace(role); else openRoleLogin(role) } else { delete document.body.dataset.portalRole; document.title = 'ReLoop · Circular Recovery'; screen('homeScreen', false) } }
 function init() {
   initAreas(); updateSide(); initAppearance();
   if (user) connectLiveSocket();
