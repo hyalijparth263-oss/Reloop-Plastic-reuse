@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id); const esc = s => String(s ?? '').re
 let user = JSON.parse(localStorage.getItem('reloop_user') || 'null'), roleChoice = 'customer', authMode = 'login', historyStack = ['homeScreen'], historyIndex = 0, selectedReturns = new Set(), selectedArea = null, socket = null, liveWatchId = null, driverAssignmentPollTimer = null, driverAssignmentSnapshot = null, lastDriverNoticeKey = '', lastDriverGpsPosition = null, lastDriverGpsSentAt = 0, driverMapLocationId = null;
 const mapInstances = new Map(), mapMarkers = new Map(), mapObservers = new Map(), mapRouteLayers = new Map(), mapRouteStatus = new Map(), mapRouteCache = new Map(), mapRouteGenerations = new Map(), mapRouteTimers = new Map(), mapLastLocations = new Map(), mapViewInitialized = new Set();
 let mapRouteQueue = Promise.resolve(), lastMapRouteRequest = 0;
-let pickupLocationConfirmed = false, confirmedPickupAddress = '', pickupPinAddress = '', pickupDraftAddress = '';
+let pickupLocationConfirmed = false, confirmedPickupAddress = '', pickupPinAddress = '', pickupDraftAddress = '', pickupAddressMatches = [];
 async function api(path, options = {}) { const r = await fetch(API + path, { ...options, headers: { 'Content-Type': 'application/json', ...(user?.token ? { Authorization: `Bearer ${user.token}` } : {}), ...(options.headers || {}) } }); const data = await r.json().catch(() => ({})); if (!r.ok) throw Error(data.error || `Request failed (${r.status})`); return data }
 function msg(id, text, kind = '') { const e = $(id); if (e) { e.textContent = text; e.className = 'status-message ' + kind } } function showError(id, e) { msg(id, e.message || String(e), 'error') } function roleLabel(r) { return ({ customer: 'Customer', collection_center: 'Collection Centre', company: 'Company', driver: 'Driver', admin: 'Administrator' })[r] || r }
 function screen(id, push = true) { document.querySelectorAll('.screen').forEach(x => x.classList.add('hidden')); $(id)?.classList.remove('hidden'); document.querySelectorAll('.nav').forEach(x => x.classList.remove('active')); const map = { homeScreen: 'navHome', customerScreen: 'navCustomer', collectionScreen: 'navCentre', companyScreen: 'navCompany', driverScreen: 'navDriver', trackingScreen: 'navCustomer', analyticsScreen: 'navAnalytics', aboutScreen: 'navAbout' }; $(map[id])?.classList.add('active'); const names = { homeScreen: 'Home', authScreen: 'Account Access', customerScreen: 'Customer Workspace', trackingScreen: 'Return Journey Tracker', collectionScreen: 'Collection Centre', companyScreen: 'Company Portal', driverScreen: 'Driver Workspace', analyticsScreen: 'Platform Analytics', aboutScreen: 'About ReLoop' }; if ($('topbarPage')) $('topbarPage').textContent = names[id] || 'ReLoop'; if (push && historyStack[historyIndex] !== id) { historyStack = historyStack.slice(0, historyIndex + 1); historyStack.push(id); historyIndex++ } $('sidebar')?.classList.remove('open'); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(refreshVisibleMaps, 260) }
@@ -125,13 +125,45 @@ async function findPickupAddress() {
   if (button) { button.disabled = true; button.textContent = 'Finding address…' }
   msg('locationMessage', 'Searching the address and moving the map to its match…');
   try {
-    const result = await api('/geocode/pickup', { method: 'POST', body: JSON.stringify({ address }) });
+    const data = await api('/geocode/pickup', { method: 'POST', body: JSON.stringify({ address }) });
     if ($('pickupAddress')?.value.trim() !== address) return msg('locationMessage', 'The address changed during search. Search the updated address to move the map there.');
-    setPickupLocation(result.latitude, result.longitude, true);
-    pickupPinAddress = address;
-    msg('locationMessage', 'Map moved to: ' + (result.display_name || address) + '. Adjust the pin if needed, then confirm it.');
+    pickupAddressMatches = Array.isArray(data.matches) ? data.matches : (Number.isFinite(Number(data.latitude)) ? [data] : []);
+    if (!pickupAddressMatches.length) throw Error('No matching address found. Add the house number, street, or area, or place the pin on the map.');
+    renderPickupAddressMatches();
+    choosePickupAddressMatch(0);
+    if (pickupAddressMatches.length > 1) msg('locationMessage', 'Found ' + pickupAddressMatches.length + ' possible matches. Choose the correct one, then refine the pin to your exact entrance.');
   } catch (e) { showError('locationMessage', e) }
   finally { if (button) { button.disabled = false; button.textContent = originalText || 'Find this address on map ↗' } }
+}
+function clearPickupAddressMatches() {
+  pickupAddressMatches = [];
+  const group = $('pickupAddressMatchGroup'), select = $('pickupAddressMatchSelect');
+  if (select) select.replaceChildren();
+  if (group) group.hidden = true;
+}
+function renderPickupAddressMatches() {
+  const group = $('pickupAddressMatchGroup'), select = $('pickupAddressMatchSelect');
+  if (!group || !select) return;
+  select.replaceChildren();
+  pickupAddressMatches.forEach((match, index) => {
+    const option = document.createElement('option');
+    option.value = String(index);
+    option.textContent = (match.display_name || 'Map result') + ' · ' + (match.precision || 'location match');
+    select.appendChild(option);
+  });
+  group.hidden = pickupAddressMatches.length < 2;
+}
+function choosePickupAddressMatch(index) {
+  const match = pickupAddressMatches[index];
+  if (!match) return;
+  setPickupLocation(match.latitude, match.longitude, true, Number(match.zoom) || 16);
+  pickupPinAddress = $('pickupAddress')?.value.trim() || '';
+  if ($('pickupAddressMatchSelect')) $('pickupAddressMatchSelect').value = String(index);
+  msg('locationMessage', (match.precision || 'Address match') + ': ' + (match.display_name || pickupPinAddress) + '. Check the pin and move it to your exact entrance.');
+}
+function selectPickupAddressMatch() {
+  const index = Number($('pickupAddressMatchSelect')?.value);
+  if (Number.isInteger(index)) choosePickupAddressMatch(index);
 }
 function confirmPickupLocation() {
   const address = $('pickupAddress')?.value.trim() || '', lat = Number($('pickupLatitude')?.value), lon = Number($('pickupLongitude')?.value);
@@ -146,13 +178,14 @@ function initPickupLocation() {
   pickupDraftAddress = $('pickupAddress')?.value.trim() || '';
   $('pickupAddress')?.addEventListener('input', () => {
     const address = $('pickupAddress').value.trim();
-    if (address !== pickupDraftAddress && $('pickupLatitude')?.value !== '') {
-      $('pickupLatitude').value = ''; $('pickupLongitude').value = ''; pickupPinAddress = '';
-      const markerKey = 'pickupMap:pickup:customer-location', marker = mapMarkers.get(markerKey);
-      if (marker) marker.remove(); mapMarkers.delete(markerKey);
-    }
     if (address !== pickupDraftAddress) {
+      if ($('pickupLatitude')?.value !== '') {
+        $('pickupLatitude').value = ''; $('pickupLongitude').value = ''; pickupPinAddress = '';
+        const markerKey = 'pickupMap:pickup:customer-location', marker = mapMarkers.get(markerKey);
+        if (marker) marker.remove(); mapMarkers.delete(markerKey);
+      }
       pickupLocationConfirmed = false; confirmedPickupAddress = ''; pickupDraftAddress = address;
+      clearPickupAddressMatches();
       msg('locationMessage', 'Address changed. Find the new address or set its pin on the map, then confirm it.');
     }
     updatePickupConfirmation();
@@ -433,7 +466,7 @@ function ensureMap(elementId) {
   }
   return map
 }
-function setMapMarker(elementId, point, pan = false) {
+function setMapMarker(elementId, point, pan = false, zoom = 16) {
   const map = ensureMap(elementId), lat = Number(point.latitude), lng = Number(point.longitude);
   if (!map || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
   const remembered = mapLastLocations.get(elementId);
@@ -447,7 +480,7 @@ function setMapMarker(elementId, point, pan = false) {
     if (elementId === 'pickupMap') marker.on('dragend', e => { const p = e.target.getLatLng(); setPickupLocation(p.lat, p.lng, false) });
     if (elementId === 'companyLocationMap') marker.on('dragend', e => { const p = e.target.getLatLng(); setCompanyLocation(p.lat, p.lng, false) })
   }
-  if (pan) map.flyTo([lat, lng], 16, { animate: true, duration: .55 });
+  if (pan) map.flyTo([lat, lng], Math.max(13, Math.min(19, Number(zoom) || 16)), { animate: true, duration: .55 });
   else if (point.kind === 'driver' && map.getContainer().offsetWidth && map.getContainer().offsetHeight) { const visible = map.getBounds().pad(-.12); if (!visible.contains([lat, lng])) map.panInside([lat, lng], { padding: [58, 58], animate: true, duration: .5 }) }
 }
 function mapRouteSequence(elementId, locations) {
@@ -521,10 +554,10 @@ function renderMap(elementId, locations) {
   }
   setTimeout(() => map.invalidateSize({ pan: false }), 160); updateMapRoadRoute(elementId, valid)
 }
-function setPickupLocation(latitude, longitude, pan = true) {
+function setPickupLocation(latitude, longitude, pan = true, zoom = 16) {
   $('pickupLatitude').value = String(latitude); $('pickupLongitude').value = String(longitude);
   pickupLocationConfirmed = false; confirmedPickupAddress = ''; pickupPinAddress = '';
-  setMapMarker('pickupMap', { kind: 'pickup', id: 'customer-location', label: 'Pickup location · drag this pin to adjust', latitude, longitude }, pan);
+  setMapMarker('pickupMap', { kind: 'pickup', id: 'customer-location', label: 'Pickup location · drag this pin to adjust', latitude, longitude }, pan, zoom);
   updatePickupConfirmation()
 } function connectLiveSocket() {
   if (user && window.io) {
