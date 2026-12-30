@@ -473,6 +473,30 @@ body[data-portal-role] .btn-icon:hover { background: #0b0b0b; border-color: var(
 #authScreen[data-role="company"] .auth-sidebar-art::after { content: "INBOUND"; font-size: clamp(70px,10vw,120px); }
 #authScreen[data-role="company"] .auth-feature { padding: 10px 12px; border: 1px solid #202020; border-radius: 10px; background: #030303; }
 
+/* Customer address search and explicit pickup-pin confirmation. */
+#customerScreen .pickup-address-search { width: 100%; justify-content: space-between; margin-top: 9px; padding: 10px 13px; border-radius: 9px; }
+#customerScreen .pickup-address-search:disabled { opacity: .58; cursor: progress; }
+#customerScreen .pickup-confirm-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px;
+  padding: 12px; border: 1px solid var(--border-subtle); border-radius: 11px; background: #030303;
+}
+#customerScreen .pickup-confirm-row .btn { flex: 0 0 auto; padding: 10px 14px; border-radius: 9px; }
+#customerScreen .pickup-confirm-row .btn.is-confirmed { color: #050505; background: var(--accent); border-color: var(--accent); }
+#customerScreen .pickup-confirm-status { flex: 1 1 220px; margin: 0; color: var(--text-muted); font-size: 12px; }
+#customerScreen .pickup-confirm-status.is-confirmed { color: var(--accent); }
+body[data-portal-role] .btn-secondary:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Keep the map legible inside the pure black workspaces without changing its OSM source. */
+body[data-portal-role] .leaflet-container { background: #080808; }
+body[data-portal-role] .reloop-dark-map-tiles .leaflet-tile,
+body[data-portal-role] .leaflet-tile.reloop-dark-map-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(.78) contrast(1.08) saturate(.78);
+}
+body[data-portal-role] .leaflet-control-attribution,
+body[data-portal-role] .leaflet-control-zoom a {
+  color: #d5d5d5; background: #080808; border-color: #292929;
+}
+
 @media (max-width: 760px) {
   #authScreen[data-role="customer"] .auth-container { grid-template-columns: 1fr; }
   #authScreen[data-role="customer"] .auth-sidebar-art { grid-column: 1; grid-row: 1; }
@@ -485,4 +509,6 @@ body[data-portal-role] .btn-icon:hover { background: #0b0b0b; border-color: var(
   #authScreen[data-role="company"] .auth-card { grid-column: 1; grid-row: 2; }
   #authScreen[data-role="driver"] .auth-feature-list { grid-template-columns: 1fr; }
   #authScreen .auth-sidebar-art { display: flex; }
+  #customerScreen .pickup-confirm-row { align-items: stretch; }
+  #customerScreen .pickup-confirm-row .btn { width: 100%; }
 }
