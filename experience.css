@@ -476,6 +476,9 @@ body[data-portal-role] .btn-icon:hover { background: #0b0b0b; border-color: var(
 /* Customer address search and explicit pickup-pin confirmation. */
 #customerScreen .pickup-address-search { width: 100%; justify-content: space-between; margin-top: 9px; padding: 10px 13px; border-radius: 9px; }
 #customerScreen .pickup-address-search:disabled { opacity: .58; cursor: progress; }
+#customerScreen .pickup-address-match-group { display: grid; gap: 7px; margin-top: 12px; padding: 12px; border: 1px solid var(--accent-border); border-radius: 10px; background: #050505; }
+#customerScreen .pickup-address-match-group label { margin: 0; color: var(--text-secondary); font-size: 12px; font-weight: 650; }
+#customerScreen .pickup-address-match-group select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #292929; border-radius: 8px; color: var(--text-primary); background: #030303; }
 #customerScreen .pickup-confirm-row {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px;
   padding: 12px; border: 1px solid var(--border-subtle); border-radius: 11px; background: #030303;
@@ -496,6 +499,46 @@ body[data-portal-role] .leaflet-control-attribution,
 body[data-portal-role] .leaflet-control-zoom a {
   color: #d5d5d5; background: #080808; border-color: #292929;
 }
+
+/* Enforce one dark surface system across every direct workspace and its nested panels. */
+body[data-portal-role] {
+  color-scheme: dark;
+  color: #f4f5f6;
+  background: #000 !important;
+}
+body[data-portal-role] .app-layout,
+body[data-portal-role] .main-content,
+body[data-portal-role] .content-body,
+body[data-portal-role] .sidebar,
+body[data-portal-role] .topbar { background-color: #000 !important; }
+body[data-portal-role] .screen :is(.panel, .metric-card, .workflow-step, .area-queue-card, .route-batch-card, [class*="card"], [class*="panel"], [class*="modal"]) {
+  color: var(--text-primary);
+  background-color: #08090a !important;
+  border-color: #202226;
+}
+body[data-portal-role] .screen .metric-card.metric-accent,
+body[data-portal-role="customer"] #customerScreen .form-panel,
+body[data-portal-role="collection_center"] #collectionScreen .centre-work-panel,
+body[data-portal-role="driver"] #driverScreen .driver-map-panel,
+body[data-portal-role="company"] #companyScreen .company-location-panel { border-color: var(--accent-border); }
+body[data-portal-role] .screen :is(.panel-header, .card-header, .table-wrap, [class*="table-container"]) {
+  color: var(--text-primary);
+  background-color: #050506 !important;
+  border-color: #1d1f22;
+}
+body[data-portal-role] .screen table,
+body[data-portal-role] .screen thead,
+body[data-portal-role] .screen tbody,
+body[data-portal-role] .screen tr,
+body[data-portal-role] .screen th,
+body[data-portal-role] .screen td {
+  color: var(--text-secondary);
+  background-color: #050506;
+  border-color: #1e2023;
+}
+body[data-portal-role] .screen :is(input, select, textarea) { color-scheme: dark; }
+body[data-portal-role] .screen input::placeholder,
+body[data-portal-role] .screen textarea::placeholder { color: #858b91; opacity: 1; }
 
 @media (max-width: 760px) {
   #authScreen[data-role="customer"] .auth-container { grid-template-columns: 1fr; }
