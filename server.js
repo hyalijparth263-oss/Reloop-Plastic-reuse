@@ -39,6 +39,51 @@ Promise.resolve(fn(req, res, next)).catch(next);
 
 app.get('/api/health', (q, s) => s.json({ ok: true }));
 
+const pickupAddressCache = new Map();
+let pickupAddressQueue = Promise.resolve(), lastPickupAddressLookup = 0;
+async function geocodePickupAddress(address) {
+const cacheKey = address.trim().replace(/\s+/g, ' ').toLowerCase();
+if (pickupAddressCache.has(cacheKey)) return pickupAddressCache.get(cacheKey);
+const task = pickupAddressQueue.then(async () => {
+if (pickupAddressCache.has(cacheKey)) return pickupAddressCache.get(cacheKey);
+const pause = Math.max(0, 1000 - (Date.now() - lastPickupAddressLookup));
+if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+lastPickupAddressLookup = Date.now();
+const origin = String(process.env.APP_ORIGIN || 'http://localhost:3000').replace(/\/$/, '');
+const searchUrl = new URL(process.env.GEOCODER_SEARCH_URL || 'https://nominatim.openstreetmap.org/search');
+searchUrl.searchParams.set('format', 'jsonv2');
+searchUrl.searchParams.set('limit', '1');
+searchUrl.searchParams.set('q', address.trim());
+const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
+try {
+const response = await fetch(searchUrl, { headers: { Accept: 'application/json', 'User-Agent': 'ReLoop-Plastic-Reuse/1.0 (' + origin + ')', Referer: origin + '/customer' }, signal: controller.signal, credentials: 'omit' });
+if (!response.ok) throw Error('Address search service returned ' + response.status);
+const results = await response.json();
+const match = Array.isArray(results) ? results[0] : null;
+const result = match && Number.isFinite(Number(match.lat)) && Number.isFinite(Number(match.lon)) ? { latitude: Number(match.lat), longitude: Number(match.lon), display_name: String(match.display_name || address.trim()) } : null;
+pickupAddressCache.set(cacheKey, result);
+if (pickupAddressCache.size > 250) pickupAddressCache.delete(pickupAddressCache.keys().next().value);
+return result;
+} finally { clearTimeout(timer) }
+});
+pickupAddressQueue = task.catch(() => undefined);
+return task;
+}
+
+app.post('/api/geocode/pickup', auth, roles('customer'), asyncRoute(async (req, res) => {
+const address = String(req.body.address || '').trim();
+if (address.length < 5) return fail(res, new Error('Enter a fuller pickup address to find it on the map.'), 422);
+if (address.length > 300) return fail(res, new Error('Pickup address must be 300 characters or fewer.'), 422);
+try {
+const match = await geocodePickupAddress(address);
+if (!match) return fail(res, new Error('No map match found. Add more address details or place the pin on the map.'), 404);
+return res.json(match);
+} catch (error) {
+console.error('Pickup address lookup failed:', error.message);
+return fail(res, new Error('Address lookup is temporarily unavailable. You can still place the pickup pin on the map.'), 502);
+}
+}));
+
 // ==========================================
 // BREVO TRANSACTIONAL EMAIL SERVICE - RELOOP OTP
 // ==========================================
