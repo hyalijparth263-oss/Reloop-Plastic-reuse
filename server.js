@@ -52,18 +52,37 @@ lastPickupAddressLookup = Date.now();
 const origin = String(process.env.APP_ORIGIN || 'http://localhost:3000').replace(/\/$/, '');
 const searchUrl = new URL(process.env.GEOCODER_SEARCH_URL || 'https://nominatim.openstreetmap.org/search');
 searchUrl.searchParams.set('format', 'jsonv2');
-searchUrl.searchParams.set('limit', '1');
+searchUrl.searchParams.set('limit', '5');
+searchUrl.searchParams.set('addressdetails', '1');
+searchUrl.searchParams.set('entrances', '1');
+searchUrl.searchParams.set('countrycodes', 'in');
 searchUrl.searchParams.set('q', address.trim());
 const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
 try {
 const response = await fetch(searchUrl, { headers: { Accept: 'application/json', 'User-Agent': 'ReLoop-Plastic-Reuse/1.0 (' + origin + ')', Referer: origin + '/customer' }, signal: controller.signal, credentials: 'omit' });
 if (!response.ok) throw Error('Address search service returned ' + response.status);
 const results = await response.json();
-const match = Array.isArray(results) ? results[0] : null;
-const result = match && Number.isFinite(Number(match.lat)) && Number.isFinite(Number(match.lon)) ? { latitude: Number(match.lat), longitude: Number(match.lon), display_name: String(match.display_name || address.trim()) } : null;
-pickupAddressCache.set(cacheKey, result);
+const matches = (Array.isArray(results) ? results : []).reduce((found, match) => {
+const mappedEntrances = Array.isArray(match.entrances) ? match.entrances.filter(entrance => Number.isFinite(Number(entrance.lat)) && Number.isFinite(Number(entrance.lon))) : [];
+const points = mappedEntrances.length ? mappedEntrances.map(entrance => ({ latitude: Number(entrance.lat), longitude: Number(entrance.lon), precision: 'Mapped ' + String(entrance.type || 'building') + ' entrance', zoom: 19 })) : [{ latitude: Number(match.lat), longitude: Number(match.lon) }];
+for (const point of points) {
+if (!Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) continue;
+const key = point.latitude.toFixed(6) + ',' + point.longitude.toFixed(6);
+if (found.some(item => item.key === key)) continue;
+const detailType = String(match.addresstype || match.type || '').toLowerCase();
+const houseNumber = Boolean(match.address && match.address.house_number);
+const buildingMatch = ['building', 'house', 'entrance'].includes(detailType);
+const streetMatch = ['road', 'street', 'pedestrian', 'residential'].includes(detailType);
+const precision = point.precision || (houseNumber ? 'House-number match' : buildingMatch ? 'Building-level match' : streetMatch ? 'Street-level match' : 'Area-level match');
+const zoom = point.zoom || (houseNumber || buildingMatch ? 18 : streetMatch ? 17 : 15);
+const entranceSuffix = mappedEntrances.length ? ' · ' + precision : '';
+found.push({ key, latitude: point.latitude, longitude: point.longitude, display_name: String(match.display_name || address.trim()) + entranceSuffix, precision, zoom });
+}
+return found;
+}, []);
+pickupAddressCache.set(cacheKey, matches);
 if (pickupAddressCache.size > 250) pickupAddressCache.delete(pickupAddressCache.keys().next().value);
-return result;
+return matches;
 } finally { clearTimeout(timer) }
 });
 pickupAddressQueue = task.catch(() => undefined);
@@ -76,8 +95,8 @@ if (address.length < 5) return fail(res, new Error('Enter a fuller pickup addres
 if (address.length > 300) return fail(res, new Error('Pickup address must be 300 characters or fewer.'), 422);
 try {
 const match = await geocodePickupAddress(address);
-if (!match) return fail(res, new Error('No map match found. Add more address details or place the pin on the map.'), 404);
-return res.json(match);
+if (!match.length) return fail(res, new Error('No map match found. Add a house number, street, or area, or place the pin on the map.'), 404);
+return res.json({ matches: match });
 } catch (error) {
 console.error('Pickup address lookup failed:', error.message);
 return fail(res, new Error('Address lookup is temporarily unavailable. You can still place the pickup pin on the map.'), 502);
