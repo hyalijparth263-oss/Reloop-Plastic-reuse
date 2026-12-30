@@ -189,7 +189,7 @@
       <span class="home-eyebrow"><i></i> LOCAL RECOVERY, CONNECTED</span>
       <h1>Give plastic<br><em>a better next life.</em></h1>
       <p>ReLoop brings households, collection teams, drivers and recyclers together in one clear pickup journey.</p>
-      <div class="home-hero-actions"><button class="btn btn-primary" onclick="openPortal('customer')">Start a return <span>→</span></button><button class="btn btn-secondary" onclick="showTracking()">Track a return</button></div>
+      <div class="home-hero-actions"><button class="btn btn-secondary" onclick="showTracking()">Track a return</button></div>
       <div class="home-trust-line"><span class="home-live-dot"></span> Request · pickup · recovery, all in one place</div>
     </div>
     <div class="home-hero-art">
@@ -208,15 +208,6 @@
       <a class="earth-credit" href="https://www.nasa.gov/image-article/blue-marble-view-from-apollo-17/" target="_blank" rel="noopener">Apollo 17 · NASA, 1972</a>
     </div>
   </div>
-  <section class="home-section home-portals">
-    <div class="home-section-heading"><div><span class="section-kicker">YOUR WORKSPACE</span><h2>Choose where you work</h2><p>Each role has its own sign-in page and tools for its part of the pickup.</p></div></div>
-    <div class="portal-grid">
-      <article class="portal-card portal-customer"><span class="portal-index">01</span><span class="portal-icon">⌂</span><h3>Customer</h3><p>Submit a plastic return, set the doorstep pin and follow its progress.</p><div class="portal-account-note">Create an account or sign in</div><button onclick="openPortal('customer')">Open customer portal <span>↗</span></button></article>
-      <article class="portal-card portal-centre"><span class="portal-index">02</span><span class="portal-icon">▦</span><h3>Collection Centre</h3><p>Review requests, assign your local driver and monitor pickup routes.</p><div class="portal-account-note">Centre team account</div><button onclick="openPortal('collection_center')">Open centre portal <span>↗</span></button></article>
-      <article class="portal-card portal-driver"><span class="portal-index">03</span><span class="portal-icon">➤</span><h3>Driver</h3><p>Receive assigned stops, share live location and confirm each pickup.</p><div class="portal-account-note">Use the email assigned by your centre</div><button onclick="openPortal('driver')">Open driver portal <span>↗</span></button></article>
-      <article class="portal-card portal-company"><span class="portal-index">04</span><span class="portal-icon">▤</span><h3>Company</h3><p>Set the receiving point, follow inbound material and confirm weight.</p><div class="portal-account-note">Create an account or sign in</div><button onclick="openPortal('company')">Open company portal <span>↗</span></button></article>
-    </div>
-  </section>
   <section class="home-section home-flow">
     <div class="home-section-heading"><div><span class="section-kicker">A CLEAR HANDOFF</span><h2>From doorstep to next use</h2></div><button class="text-back-btn" onclick="showAbout()">How ReLoop works <span>→</span></button></div>
     <div class="home-flow-grid"><article><span>01</span><div><h3>Request a pickup</h3><p>Customer shares material details, address and map location.</p></div></article><article><span>02</span><div><h3>Local team collects</h3><p>Centre assigns its driver and follows the route live.</p></div></article><article><span>03</span><div><h3>Recycler confirms</h3><p>Material is received and the recovery record is updated.</p></div></article></div>
@@ -239,7 +230,7 @@
                         </div>
 
                         <div class="auth-card">
-                            <div class="portal-login-topline"><button type="button" onclick="goHome()">← All workspaces</button><span id="authRoleBadge" class="portal-role-badge">Customer portal</span></div>
+                            <div class="portal-login-topline"><button type="button" onclick="goHome()">← Back to ReLoop</button><span id="authRoleBadge" class="portal-role-badge">Customer portal</span></div>
 
                             <!-- SIGN IN / REGISTER MODE TOGGLE -->
                             <div class="auth-mode-toggle">
@@ -337,7 +328,14 @@
                                 <span class="panel-icon-circle">＋</span>
                             </div>
 
-                            <div class="form-group"><label for="plasticType">Plastic type</label><select id="plasticType" required><option>PET</option><option>HDPE</option><option>LDPE</option><option>PP</option><option>PVC</option><option>Other</option></select></div>
+<div class="form-group"><label for="plasticType">Plastic type</label><select id="plasticType" required>
+    <option value="PET">PET (water bottles, soft-drink bottles)</option>
+    <option value="HDPE">HDPE (milk, shampoo, detergent bottles)</option>
+    <option value="LDPE">LDPE (shopping bags, bread bags, plastic wrap)</option>
+    <option value="PP">PP (bottle caps, yogurt cups, takeaway containers)</option>
+    <option value="PVC">PVC (pipes, window frames, some packaging)</option>
+    <option value="Other">Other (foam, acrylic/nylon, mixed plastic)</option>
+</select><p class="muted-text">Choose the closest match. If the item has a plastic code, use that label.</p></div>
 <div class="form-group"><label for="weight">Plastic weight (grams)</label><input id="weight" type="number" min="0.001" step="any" placeholder="500" required></div>
 <div class="weight-summary-box"><span class="summary-label">Estimated weight</span><strong class="summary-value" id="calcWeight">0 g · 0.000 kg</strong></div>
 <div class="form-group"><label for="area">Pune pickup area</label><select id="area" required></select><p class="muted-text" id="centreAvailability">Choose your locality to see centre availability.</p></div>
