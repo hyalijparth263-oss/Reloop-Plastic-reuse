@@ -240,10 +240,6 @@
 .earth-stage { overflow: hidden; isolation: isolate; cursor: default; }
 
 /* Direct role portals: one shared ReLoop theme with a layout tailored to each team. */
-body:not([data-portal-role]) #navCustomer,
-body:not([data-portal-role]) #navCentre,
-body:not([data-portal-role]) #navDriver,
-body:not([data-portal-role]) #navCompany { display: none !important; }
 body[data-portal-role] .sidebar-note { display: none; }
 body[data-portal-role="customer"] #navCentre,
 body[data-portal-role="customer"] #navDriver,
@@ -409,3 +405,84 @@ body[data-portal-role] .nav-item.active svg,
 body[data-portal-role] .brand-icon,
 body[data-portal-role] .brand-text span { color: var(--accent); }
 body[data-portal-role] .metric-card.metric-accent { background: #050505; border-color: var(--accent-border); }
+body[data-portal-role] input,
+body[data-portal-role] select,
+body[data-portal-role] textarea { color: var(--text-primary); background: #030303; border-color: #242424; }
+body[data-portal-role] input:focus,
+body[data-portal-role] select:focus,
+body[data-portal-role] textarea:focus { background: #050505; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+body[data-portal-role] .btn-secondary,
+body[data-portal-role] .btn-icon { background: #050505; border-color: #242424; color: var(--text-secondary); }
+body[data-portal-role] .btn-secondary:hover,
+body[data-portal-role] .btn-icon:hover { background: #0b0b0b; border-color: var(--accent-border); }
+
+/* Different sign-in compositions, all on the same black ReLoop canvas. */
+#authScreen .auth-container {
+  background: #030303; border-color: #1a1a1a; box-shadow: 0 28px 90px rgba(0,0,0,.72);
+}
+#authScreen .auth-sidebar-art {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: radial-gradient(ellipse at 20% 18%,var(--accent-dim),transparent 56%),#000;
+  border-right: 1px solid var(--accent-border);
+}
+#authScreen .auth-sidebar-art::after {
+  content: ""; position: absolute; z-index: -1; right: 2%; bottom: -10%;
+  color: var(--accent); font-size: clamp(100px,15vw,190px); line-height: .8;
+  font-weight: 800; letter-spacing: -.09em; opacity: .075; pointer-events: none;
+}
+#authScreen .auth-card { background: #030303; }
+#authScreen .auth-feature { color: var(--text-secondary); }
+#authScreen .auth-feature-list { position: relative; z-index: 1; }
+#authScreen input,
+#authScreen select { background: #030303; border-color: #292929; }
+#authScreen input:focus,
+#authScreen select:focus { background: #050505; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+#authScreen select option { background: #050505; }
+#authScreen .auth-mode-toggle { background: #080808; border-color: #222; }
+#authScreen .mode-btn.active { background: var(--accent); color: #000; }
+
+#authScreen[data-role="customer"] .auth-container { max-width: 1060px; grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr); }
+#authScreen[data-role="customer"] .auth-sidebar-art::after { content: "01"; }
+#authScreen[data-role="customer"] .auth-feature { padding-left: 12px; border-left: 2px solid var(--accent-border); }
+
+#authScreen[data-role="collection_center"] .auth-container { max-width: 1040px; grid-template-columns: minmax(0,1.14fr) minmax(350px,.86fr); }
+#authScreen[data-role="collection_center"] .auth-sidebar-art { border-right: 0; border-left: 1px solid var(--accent-border); grid-column: 2; grid-row: 1; }
+#authScreen[data-role="collection_center"] .auth-card { grid-column: 1; grid-row: 1; }
+#authScreen[data-role="collection_center"] .auth-sidebar-art::after { content: "OPS"; }
+#authScreen[data-role="collection_center"] .auth-feature-list { display: grid; gap: 8px; }
+#authScreen[data-role="collection_center"] .auth-feature { padding: 12px 14px; border: 1px solid var(--accent-border); border-radius: 10px; background: #030303; }
+
+#authScreen[data-role="driver"] .auth-container {
+  display: flex; flex-direction: column; gap: 12px; max-width: 620px;
+  overflow: visible; border: 0; background: transparent; box-shadow: none;
+}
+#authScreen[data-role="driver"] .auth-sidebar-art,
+#authScreen[data-role="driver"] .auth-card { border: 1px solid var(--accent-border); border-radius: 18px; background: #030303; }
+#authScreen[data-role="driver"] .auth-sidebar-art { padding: 25px 28px; border-left: 1px solid var(--accent-border); }
+#authScreen[data-role="driver"] .auth-sidebar-art::after { content: "ROUTE"; right: 5%; bottom: 3%; font-size: clamp(65px,11vw,110px); }
+#authScreen[data-role="driver"] .auth-symbol { width: 48px; height: 48px; margin-bottom: 12px; font-size: 29px; border-radius: 14px; }
+#authScreen[data-role="driver"] .auth-sidebar-art h2 { max-width: 440px; font-size: 27px; }
+#authScreen[data-role="driver"] .auth-sidebar-art p { margin-bottom: 16px; }
+#authScreen[data-role="driver"] .auth-feature-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+#authScreen[data-role="driver"] .auth-feature { min-height: 58px; padding: 10px; border: 1px solid #202020; border-radius: 10px; font-size: 11px; }
+#authScreen[data-role="driver"] .auth-card { padding: clamp(22px,4vw,38px); }
+
+#authScreen[data-role="company"] .auth-container { max-width: 1060px; grid-template-columns: minmax(0,1.08fr) minmax(0,.92fr); }
+#authScreen[data-role="company"] .auth-card { grid-column: 1; grid-row: 1; }
+#authScreen[data-role="company"] .auth-sidebar-art { grid-column: 2; grid-row: 1; border-right: 0; border-left: 1px solid var(--accent-border); }
+#authScreen[data-role="company"] .auth-sidebar-art::after { content: "INBOUND"; font-size: clamp(70px,10vw,120px); }
+#authScreen[data-role="company"] .auth-feature { padding: 10px 12px; border: 1px solid #202020; border-radius: 10px; background: #030303; }
+
+@media (max-width: 760px) {
+  #authScreen[data-role="customer"] .auth-container { grid-template-columns: 1fr; }
+  #authScreen[data-role="customer"] .auth-sidebar-art { grid-column: 1; grid-row: 1; }
+  #authScreen[data-role="customer"] .auth-card { grid-column: 1; grid-row: 2; }
+  #authScreen[data-role="collection_center"] .auth-container,
+  #authScreen[data-role="company"] .auth-container { grid-template-columns: 1fr; }
+  #authScreen[data-role="collection_center"] .auth-sidebar-art,
+  #authScreen[data-role="company"] .auth-sidebar-art { grid-column: 1; grid-row: 1; }
+  #authScreen[data-role="collection_center"] .auth-card,
+  #authScreen[data-role="company"] .auth-card { grid-column: 1; grid-row: 2; }
+  #authScreen[data-role="driver"] .auth-feature-list { grid-template-columns: 1fr; }
+  #authScreen .auth-sidebar-art { display: flex; }
+}
