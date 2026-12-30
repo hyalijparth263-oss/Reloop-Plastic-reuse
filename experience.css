@@ -240,6 +240,10 @@
 .earth-stage { overflow: hidden; isolation: isolate; cursor: default; }
 
 /* Direct role portals: one shared ReLoop theme with a layout tailored to each team. */
+body:not([data-portal-role]) #navCustomer,
+body:not([data-portal-role]) #navCentre,
+body:not([data-portal-role]) #navDriver,
+body:not([data-portal-role]) #navCompany { display: none !important; }
 body[data-portal-role] .sidebar-note { display: none; }
 body[data-portal-role="customer"] #navCentre,
 body[data-portal-role="customer"] #navDriver,
