@@ -154,10 +154,10 @@
 .home-flow-grid p { color: var(--text-muted); font-size: 12px; }
 
 /* Workspace surfaces and data views */
-#customerScreen, #trackingScreen { --workspace-tone: #a5cbb5; }
-#collectionScreen { --workspace-tone: #a7c4db; }
-#driverScreen { --workspace-tone: #d3bb91; }
-#companyScreen { --workspace-tone: #bdb1dc; }
+#customerScreen, #trackingScreen { --workspace-tone: #39dc86; }
+#collectionScreen { --workspace-tone: #39d3c5; }
+#driverScreen { --workspace-tone: #f2b84b; }
+#companyScreen { --workspace-tone: #ad96ff; }
 #analyticsScreen { --workspace-tone: #a8c4e3; }
 .screen:is(#customerScreen,#trackingScreen,#collectionScreen,#driverScreen,#companyScreen,#analyticsScreen) .screen-header {
   padding: 18px 20px; border: 1px solid var(--border-subtle); border-left: 3px solid var(--workspace-tone);
@@ -360,3 +360,52 @@ body[data-portal-role="company"] .quick-track-btn { display: none; }
 
 .earth-stage { isolation: auto; }
 .screen { animation: none; }
+
+/* Role palettes: pure-black surfaces, with one accent color per direct workspace. */
+body[data-portal-role] {
+  --bg-base: #000000;
+  --bg-sidebar: #020202;
+  --bg-card: #070707;
+  --bg-card-hover: #0b0b0b;
+  --bg-surface: #050505;
+  --bg-input: #030303;
+  --border-subtle: #1a1a1a;
+  --border-hover: #303030;
+  --text-primary: #f5f5f5;
+  --text-secondary: #d1d1d1;
+  --text-muted: #929292;
+  --text-dim: #707070;
+  --accent-glow: none;
+}
+body[data-portal-role="customer"] {
+  --accent: #39dc86; --accent-hover: #57e79a; --accent-active: #20b96a;
+  --accent-dim: rgba(57,220,134,.11); --accent-border: rgba(57,220,134,.28);
+  --workspace-tone: #39dc86;
+}
+body[data-portal-role="collection_center"] {
+  --accent: #39d3c5; --accent-hover: #5de0d4; --accent-active: #22b5a8;
+  --accent-dim: rgba(57,211,197,.11); --accent-border: rgba(57,211,197,.28);
+  --workspace-tone: #39d3c5;
+}
+body[data-portal-role="driver"] {
+  --accent: #f2b84b; --accent-hover: #f6c96f; --accent-active: #d99a28;
+  --accent-dim: rgba(242,184,75,.11); --accent-border: rgba(242,184,75,.28);
+  --workspace-tone: #f2b84b;
+}
+body[data-portal-role="company"] {
+  --accent: #ad96ff; --accent-hover: #c0afff; --accent-active: #9173f2;
+  --accent-dim: rgba(173,150,255,.11); --accent-border: rgba(173,150,255,.28);
+  --workspace-tone: #ad96ff;
+}
+body[data-portal-role] .theme-dropdown-container { display: none; }
+body[data-portal-role] .btn-primary,
+body[data-portal-role] .btn-primary:hover,
+body[data-portal-role] .btn-primary:active {
+  color: #050505; background: var(--accent); border-color: var(--accent);
+}
+body[data-portal-role] .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+body[data-portal-role] .nav-item.active { color: var(--text-primary); background: var(--accent-dim); border-color: var(--accent-border); }
+body[data-portal-role] .nav-item.active svg,
+body[data-portal-role] .brand-icon,
+body[data-portal-role] .brand-text span { color: var(--accent); }
+body[data-portal-role] .metric-card.metric-accent { background: #050505; border-color: var(--accent-border); }
